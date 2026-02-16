@@ -56,6 +56,9 @@ if (!defined('ABSPATH')) {
                 endforeach;
             endif;
             ?>
+
+            <!-- Inline date for mobile TNH style -->
+            <span class="card-category__date-inline"><?php echo get_the_date('j F Y'); ?></span>
         </div>
 
         <h3 class="card-category__title">

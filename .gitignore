@@ -99,6 +99,17 @@ composer.lock
 *.bak
 *.backup
 *-backup-*
+/backups/
+
+# Video files (too large for git)
+/humanitarian-videos/
+
+# Windows artifacts
+nul
+
+# Duplicate/copy folders
+*- Kopya/
+* - Kopya/
 
 # Local by Flywheel specific
 /conf/

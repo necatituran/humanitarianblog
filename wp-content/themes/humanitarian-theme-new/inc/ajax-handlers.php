@@ -18,23 +18,24 @@ function humanitarianblog_live_search() {
     // Verify nonce
     check_ajax_referer('search_nonce', 'nonce');
 
-    $query = sanitize_text_field($_POST['query']);
+    $query = isset($_POST['query']) ? sanitize_text_field($_POST['query']) : '';
+    $category_id = isset($_POST['category']) ? intval($_POST['category']) : 0;
 
-    // Input validation
-    if (strlen($query) < 3) {
-        wp_send_json_error('Query too short');
+    // Input validation - require either a search term or a category
+    if (strlen($query) < 1 && $category_id <= 0) {
+        wp_send_json_error('Please enter a search term or select a category.');
     }
 
     if (strlen($query) > 100) {
         wp_send_json_error('Query too long');
     }
 
-    // Rate limiting (10 searches per minute per IP)
+    // Rate limiting (20 searches per minute per IP)
     $user_ip = $_SERVER['REMOTE_ADDR'];
     $rate_limit_key = 'search_rate_' . md5($user_ip);
     $search_count = get_transient($rate_limit_key);
 
-    if ($search_count && $search_count > 10) {
+    if ($search_count && $search_count > 20) {
         wp_send_json_error('Too many requests. Please wait a moment.');
     }
 
@@ -42,23 +43,41 @@ function humanitarianblog_live_search() {
     set_transient($rate_limit_key, $search_count ? $search_count + 1 : 1, 60);
 
     // Check cache first (5 minutes)
-    $cache_key = 'search_' . md5($query);
+    $cache_key = 'search_' . md5($query . '_cat' . $category_id);
     $cached_results = get_transient($cache_key);
 
     if ($cached_results !== false) {
         wp_send_json_success($cached_results);
     }
 
-    // Optimized search query - include both posts and pages
-    $search_query = new WP_Query(array(
-        's'                      => $query,
-        'posts_per_page'         => 8,
-        'post_type'              => array('post', 'page'), // Include pages
+    // Build search query args
+    $search_args = array(
+        'posts_per_page'         => 10,
+        'post_type'              => array('post', 'page'),
         'post_status'            => 'publish',
-        'no_found_rows'          => true,  // Skip pagination COUNT(*) query
-        'update_post_meta_cache' => false, // Skip meta cache
-        'update_post_term_cache' => true,  // Keep term cache (needed for categories)
-    ));
+        'no_found_rows'          => true,
+        'update_post_meta_cache' => false,
+        'update_post_term_cache' => true,
+    );
+
+    // Add search term if provided
+    if (!empty($query)) {
+        $search_args['s'] = $query;
+    } else {
+        // No search term - order by date for category browsing
+        $search_args['orderby'] = 'date';
+        $search_args['order'] = 'DESC';
+    }
+
+    // Apply category filter
+    if ($category_id > 0) {
+        $search_args['cat'] = $category_id;
+        // When filtering by category, only search posts (pages don't have categories)
+        $search_args['post_type'] = 'post';
+    }
+
+    // Optimized search query
+    $search_query = new WP_Query($search_args);
 
     $results = array();
 

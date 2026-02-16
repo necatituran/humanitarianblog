@@ -215,6 +215,36 @@ class Humanitarian_Footer_Nav_Walker extends Walker_Nav_Menu {
 }
 
 /**
+ * Custom walker for navy menu bar
+ */
+class Humanitarian_NavBar_Walker extends Walker_Nav_Menu {
+    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0) {
+        $output .= '<a href="' . esc_url($item->url) . '" class="nav-bar__link">';
+        $output .= apply_filters('the_title', $item->title, $item->ID);
+        $output .= '</a>';
+    }
+
+    public function end_el(&$output, $item, $depth = 0, $args = null) {
+        // No closing tag needed
+    }
+}
+
+/**
+ * Custom walker for slide-in menu
+ */
+class Humanitarian_SlideMenu_Walker extends Walker_Nav_Menu {
+    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0) {
+        $output .= '<a href="' . esc_url($item->url) . '" class="menu-slide__link">';
+        $output .= apply_filters('the_title', $item->title, $item->ID);
+        $output .= '</a>';
+    }
+
+    public function end_el(&$output, $item, $depth = 0, $args = null) {
+        // No closing tag needed
+    }
+}
+
+/**
  * Add custom profile fields for authors (LinkedIn-style)
  */
 function humanitarian_custom_user_profile_fields($user) {

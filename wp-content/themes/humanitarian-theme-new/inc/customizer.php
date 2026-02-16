@@ -243,14 +243,32 @@ function humanitarian_add_language_filter($args) {
     $lang_term = get_term_by('slug', $current_lang, 'language');
 
     if ($lang_term) {
-        if (!isset($args['tax_query'])) {
-            $args['tax_query'] = array();
+        // Check if this language actually has published posts (not just pages)
+        // If not, skip filtering so all content shows as fallback
+        static $lang_has_posts = array();
+        if (!isset($lang_has_posts[$current_lang])) {
+            global $wpdb;
+            $lang_has_posts[$current_lang] = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->posts} p
+                INNER JOIN {$wpdb->term_relationships} tr ON p.ID = tr.object_id
+                INNER JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+                INNER JOIN {$wpdb->terms} t ON tt.term_id = t.term_id
+                WHERE t.slug = %s AND tt.taxonomy = 'language'
+                AND p.post_status = 'publish' AND p.post_type = 'post'",
+                $current_lang
+            )) > 0;
         }
-        $args['tax_query'][] = array(
-            'taxonomy' => 'language',
-            'field'    => 'slug',
-            'terms'    => $current_lang,
-        );
+
+        if ($lang_has_posts[$current_lang]) {
+            if (!isset($args['tax_query'])) {
+                $args['tax_query'] = array();
+            }
+            $args['tax_query'][] = array(
+                'taxonomy' => 'language',
+                'field'    => 'slug',
+                'terms'    => $current_lang,
+            );
+        }
     }
 
     return $args;

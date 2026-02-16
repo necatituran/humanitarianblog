@@ -431,3 +431,50 @@ function humanitarian_thumbnail_column_width() {
     <?php
 }
 add_action('admin_head-edit.php', 'humanitarian_thumbnail_column_width');
+
+/**
+ * Show only parent categories in the category metabox
+ * Only 4 main categories: Technical Guides, Conflict, Aid and Policy, Stories from the Field
+ */
+function humanitarian_filter_categories_checklist($args, $post_id) {
+    // Only filter for posts
+    if (get_post_type($post_id) !== 'post') {
+        return $args;
+    }
+
+    // Only show parent categories (depth 1)
+    $args['depth'] = 1;
+    $args['parent'] = 0;
+
+    return $args;
+}
+add_filter('wp_terms_checklist_args', 'humanitarian_filter_categories_checklist', 10, 2);
+
+/**
+ * Add CSS to hide any child categories that might slip through
+ */
+function humanitarian_hide_child_categories_css() {
+    $screen = get_current_screen();
+    if ($screen && $screen->base === 'post') {
+        ?>
+        <style>
+            /* Hide child categories in the category metabox */
+            #categorychecklist .children {
+                display: none !important;
+            }
+            /* Make category checkboxes larger and easier to click */
+            #categorychecklist label {
+                font-size: 14px;
+                padding: 4px 0;
+                display: block;
+            }
+            #categorychecklist input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                margin-right: 8px;
+            }
+        </style>
+        <?php
+    }
+}
+add_action('admin_head', 'humanitarian_hide_child_categories_css');

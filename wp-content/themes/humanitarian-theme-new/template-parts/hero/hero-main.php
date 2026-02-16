@@ -43,8 +43,6 @@ setup_postdata($hero_post);
     <div class="hero-main__content">
         <div class="hero-main__meta">
             <?php humanitarian_category_badge($hero_post->ID); ?>
-            <span class="hero-main__meta-separator">&bull;</span>
-            <span class="hero-main__reading-time"><?php echo esc_html(humanitarian_reading_time($hero_post->ID)); ?></span>
         </div>
         <h1 class="hero-main__title">
             <?php echo esc_html(get_the_title($hero_post->ID)); ?>
@@ -59,8 +57,6 @@ setup_postdata($hero_post);
             <div class="hero-main__author-info">
                 <?php esc_html_e('By', 'humanitarian'); ?>
                 <?php echo esc_html(get_the_author_meta('display_name', get_post_field('post_author', $hero_post->ID))); ?>
-                <span class="hero-main__author-separator">|</span>
-                <?php echo esc_html(get_the_date('', $hero_post->ID)); ?>
             </div>
         </div>
     </div>

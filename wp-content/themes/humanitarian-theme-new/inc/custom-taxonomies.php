@@ -45,9 +45,9 @@ function flavor_register_article_type_taxonomy() {
         'labels'                     => $labels,
         'hierarchical'               => true,
         'public'                     => true,
-        'show_ui'                    => true,
-        'show_admin_column'          => true,
-        'show_in_nav_menus'          => true,
+        'show_ui'                    => false, // Hidden - using Post Options meta box instead
+        'show_admin_column'          => false,
+        'show_in_nav_menus'          => false,
         'show_tagcloud'              => false,
         'show_in_rest'               => true,
         'rewrite'                    => array('slug' => 'article-type'),
@@ -103,21 +103,17 @@ add_action('init', 'flavor_register_region_taxonomy', 0);
 
 /**
  * Insert default terms for Article Type taxonomy
+ * Only In-Depth Analysis and Featured are used (via Post Options meta box)
  */
 function flavor_insert_default_article_types() {
-
     // Check if terms already exist
-    if (term_exists('News', 'article_type')) {
+    if (term_exists('In-Depth Analysis', 'article_type')) {
         return;
     }
 
     $article_types = array(
-        'News'               => 'Breaking news and current events',
-        'Opinion'            => 'Opinion pieces and editorials',
-        'Investigation'      => 'In-depth investigative journalism',
         'In-Depth Analysis'  => 'Comprehensive analysis and context',
-        'Feature'            => 'Feature stories and long-form journalism',
-        'Breaking'           => 'Breaking news alerts',
+        'Featured'           => 'Featured articles for homepage',
     );
 
     foreach ($article_types as $name => $description) {

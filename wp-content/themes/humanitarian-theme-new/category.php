@@ -18,29 +18,45 @@ get_header();
 $category = get_queried_object();
 $category_slug = $category->slug;
 
-// Define sub-tags for each category
+// Define sub-tags (themes) for each category
 $category_tags = array(
     'technical-guides' => array(
-        'strategy-development' => __('Strategy Development', 'humanitarian'),
-        'project-management' => __('Project Management Techniques', 'humanitarian'),
-        'humanitarian-programming' => __('Humanitarian Aid Programming', 'humanitarian'),
+        'cash-assistance' => __('Cash Assistance', 'humanitarian'),
+        'education-in-emergency' => __('Education in Emergency', 'humanitarian'),
+        'health-and-nutrition' => __('Health and Nutrition in Emergency', 'humanitarian'),
+        'finance-and-admin' => __('Finance and Admin', 'humanitarian'),
+        'food-security' => __('Food Security and Livelihoods', 'humanitarian'),
+        'logistics' => __('Logistics in Emergency', 'humanitarian'),
+        'monitoring-evaluation' => __('Monitoring and Evaluation', 'humanitarian'),
+        'peacebuilding' => __('Peacebuilding', 'humanitarian'),
+        'pooled-funding' => __('Pooled Funding', 'humanitarian'),
+        'proposal-development' => __('Proposal Development', 'humanitarian'),
         'cross-cutting' => __('Cross Cutting', 'humanitarian'),
+        'displacement' => __('Displacement', 'humanitarian'),
+        'youth-opportunities' => __('Youth and Opportunities', 'humanitarian'),
+        'aid-reform' => __('Aid Reform', 'humanitarian'),
+    ),
+    'conflict' => array(
+        'yemen' => __('Yemen', 'humanitarian'),
+        'syria' => __('Syria', 'humanitarian'),
+        'gaza' => __('Gaza', 'humanitarian'),
+        'lebanon' => __('Lebanon', 'humanitarian'),
+        'ukraine' => __('Ukraine', 'humanitarian'),
+        'ethiopia' => __('Ethiopia', 'humanitarian'),
+        'sudan' => __('Sudan', 'humanitarian'),
+        'environment-conflict' => __('Environment and Conflict', 'humanitarian'),
     ),
     'aid-and-policy' => array(
-        'conflict' => __('Conflict', 'humanitarian'),
-        'culture' => __('Culture', 'humanitarian'),
-        'policy' => __('Policy', 'humanitarian'),
-        'aid' => __('Aid', 'humanitarian'),
-    ),
-    'environment-and-conflict' => array(
-        'climate' => __('Climate', 'humanitarian'),
-        'resources' => __('Resources', 'humanitarian'),
-        'environment' => __('Environment', 'humanitarian'),
+        'localization' => __('Localization', 'humanitarian'),
+        'sector-developments' => __('Sector Developments', 'humanitarian'),
+        'policy-analysis' => __('Policy Analysis', 'humanitarian'),
+        'humanitarian-reform' => __('Humanitarian Reform', 'humanitarian'),
     ),
     'stories-from-the-field' => array(
-        'personal' => __('Personal Stories', 'humanitarian'),
-        'community' => __('Community Voices', 'humanitarian'),
-        'frontline' => __('Frontline Reports', 'humanitarian'),
+        'personal-stories' => __('Personal Stories', 'humanitarian'),
+        'community-voices' => __('Community Voices', 'humanitarian'),
+        'frontline-reports' => __('Frontline Reports', 'humanitarian'),
+        'interviews' => __('Interviews', 'humanitarian'),
     ),
 );
 
@@ -51,18 +67,39 @@ $current_tags = isset($category_tags[$category_slug]) ? $category_tags[$category
 $active_tag = isset($_GET['tag']) ? sanitize_text_field($_GET['tag']) : '';
 ?>
 
-<div class="category-page">
-    <div class="container">
+<?php
+// Banner images for each category
+$category_banners = array(
+    'technical-guides'     => 'Technical Guides.png',
+    'conflict'             => 'Conflict1.png',
+    'aid-and-policy'       => 'AidAndPolicy.png',
+    'stories-from-the-field' => 'Stories From The Field.png',
+);
+$banner_image = isset($category_banners[$category_slug])
+    ? get_template_directory_uri() . '/assets/images/banners/' . rawurlencode($category_banners[$category_slug])
+    : '';
+?>
 
-        <!-- Category Header -->
-        <header class="category-page__header">
-            <h1 class="category-page__title"><?php single_cat_title(); ?></h1>
-            <?php if (category_description()) : ?>
-                <div class="category-page__description">
-                    <?php echo category_description(); ?>
-                </div>
-            <?php endif; ?>
-        </header>
+<div class="category-page">
+
+    <!-- Category Hero Banner -->
+    <header class="category-page__header<?php echo $banner_image ? ' category-page__header--has-banner' : ''; ?>"
+        <?php if ($banner_image) : ?>
+            style="background-image: url('<?php echo esc_url($banner_image); ?>');"
+        <?php endif; ?>>
+        <div class="category-page__header-overlay">
+            <div class="container">
+                <h1 class="category-page__title"><?php single_cat_title(); ?></h1>
+                <?php if (category_description()) : ?>
+                    <div class="category-page__description">
+                        <?php echo category_description(); ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
 
         <?php if (!empty($current_tags)) : ?>
         <!-- Sub-Tags Navigation -->
@@ -71,17 +108,11 @@ $active_tag = isset($_GET['tag']) ? sanitize_text_field($_GET['tag']) : '';
                class="category-tag <?php echo empty($active_tag) ? 'active' : ''; ?>">
                 <?php esc_html_e('All', 'humanitarian'); ?>
             </a>
-            <?php foreach ($current_tags as $tag_slug => $tag_name) :
-                $tag = get_term_by('slug', $tag_slug, 'post_tag');
-                $tag_count = $tag ? $tag->count : 0;
-            ?>
+            <?php foreach ($current_tags as $tag_slug => $tag_name) : ?>
                 <a href="<?php echo esc_url(add_query_arg('tag', $tag_slug, get_category_link($category->term_id))); ?>"
                    class="category-tag category-tag--<?php echo esc_attr($tag_slug); ?> <?php echo $active_tag === $tag_slug ? 'active' : ''; ?>"
                    data-tag="<?php echo esc_attr($tag_slug); ?>">
                     <?php echo esc_html($tag_name); ?>
-                    <?php if ($tag_count > 0) : ?>
-                        <span class="category-tag__count"><?php echo esc_html($tag_count); ?></span>
-                    <?php endif; ?>
                 </a>
             <?php endforeach; ?>
         </nav>

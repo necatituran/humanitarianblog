@@ -18,10 +18,10 @@ if (!defined('ABSPATH')) {
 <section class="strip-section">
     <div class="container strip-section__inner">
         <div class="strip-section__text">
-            <p class="strip-section__tagline"><?php esc_html_e('Enlightens the fields with real stories and practical knowledge.', 'humanitarian'); ?></p>
+            <p class="strip-section__tagline"><?php esc_html_e('Practical knowledge and real stories from the field for the next generation of humanitarians.', 'humanitarian'); ?></p>
         </div>
         <div class="strip-section__logo">
-            <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/hum_logo_3.jpeg'); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>" />
+            <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/humanitarian_logo_goldLight.png'); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>" />
         </div>
     </div>
 </section>
@@ -34,10 +34,12 @@ if (!defined('ABSPATH')) {
             <!-- Brand Column -->
             <div class="site-footer__brand">
                 <div class="site-footer__logo">
-                    <?php echo esc_html(get_bloginfo('name')); ?>.
+                    <a href="<?php echo esc_url(home_url('/')); ?>" rel="home">
+                        <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/humanitarian_logo_goldLight.png'); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>" class="site-footer__logo-img" />
+                    </a>
                 </div>
                 <p class="site-footer__tagline">
-                    <?php echo esc_html(get_theme_mod('humanitarian_footer_tagline', __('An independent, non-profit, open-source platform dedicated to individuals engaged in humanitarian and development work.', 'humanitarian'))); ?>
+                    <?php echo esc_html(get_theme_mod('humanitarian_footer_tagline', __('Open gateway for sharing experience and thoughts - to volunteers, practitioners, and professionals worldwide engaged in humanitarian and development work.', 'humanitarian'))); ?>
                 </p>
                 <div class="site-footer__social">
                     <?php if ($twitter = get_theme_mod('humanitarian_twitter_url')) : ?>
@@ -63,20 +65,11 @@ if (!defined('ABSPATH')) {
                         </svg>
                     </a>
                     <?php endif; ?>
-
-                    <?php if ($email = get_theme_mod('humanitarian_email', 'info@humanitarianblog.org')) : ?>
-                    <a href="mailto:<?php echo esc_attr($email); ?>" class="site-footer__social-link" aria-label="<?php esc_attr_e('Email', 'humanitarian'); ?>">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                        </svg>
-                    </a>
-                    <?php endif; ?>
                 </div>
             </div>
 
-            <!-- Sections Navigation -->
+            <!-- Sections Navigation (no title) -->
             <nav class="site-footer__nav" aria-label="<?php esc_attr_e('Footer Sections Navigation', 'humanitarian'); ?>">
-                <h4 class="site-footer__nav-title"><?php esc_html_e('Sections', 'humanitarian'); ?></h4>
                 <?php
                 if (has_nav_menu('footer-sections')) {
                     wp_nav_menu(array(
@@ -91,8 +84,8 @@ if (!defined('ABSPATH')) {
                     ?>
                     <ul>
                         <li><a href="<?php echo esc_url(home_url('/category/technical-guides/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Technical Guides', 'humanitarian'); ?></a></li>
+                        <li><a href="<?php echo esc_url(home_url('/category/conflict/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Conflict', 'humanitarian'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/category/aid-and-policy/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Aid and Policy', 'humanitarian'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/category/environment-and-conflict/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Environment and Conflict', 'humanitarian'); ?></a></li>
                         <li><a href="<?php echo esc_url(home_url('/category/stories-from-the-field/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Stories from the Field', 'humanitarian'); ?></a></li>
                     </ul>
                     <?php
@@ -100,9 +93,8 @@ if (!defined('ABSPATH')) {
                 ?>
             </nav>
 
-            <!-- About Navigation -->
+            <!-- About Navigation (no title) -->
             <nav class="site-footer__nav" aria-label="<?php esc_attr_e('Footer About Navigation', 'humanitarian'); ?>">
-                <h4 class="site-footer__nav-title"><?php esc_html_e('About', 'humanitarian'); ?></h4>
                 <?php
                 if (has_nav_menu('footer-about')) {
                     wp_nav_menu(array(
@@ -117,28 +109,27 @@ if (!defined('ABSPATH')) {
                     ?>
                     <ul>
                         <li><a href="<?php echo esc_url(home_url('/about-us/')); ?>" class="site-footer__nav-link"><?php esc_html_e('About Us', 'humanitarian'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/publish-with-us/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Publish With Us', 'humanitarian'); ?></a></li>
-                        <li><a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Contact Us', 'humanitarian'); ?></a></li>
+                        <li><a href="<?php echo esc_url(home_url('/publications/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Publications', 'humanitarian'); ?></a></li>
                     </ul>
                     <?php
                 }
                 ?>
             </nav>
 
-            <!-- Support Section -->
-            <div class="site-footer__support">
-                <h4 class="site-footer__support-title"><?php esc_html_e('Share Your Knowledge', 'humanitarian'); ?></h4>
-                <p class="site-footer__support-text">
-                    <?php echo esc_html(get_theme_mod('humanitarian_support_text', __('The Humanitarian Blog opens a door for field practitioners, analysts, and storytellers to share their experiences and perspectives.', 'humanitarian'))); ?>
-                </p>
-                <a href="<?php echo esc_url(home_url('/publish-with-us/')); ?>" class="site-footer__donate-btn">
-                    <?php esc_html_e('Write For Us', 'humanitarian'); ?>
-                </a>
-            </div>
+            <!-- Legal Links Column (no title, replacing Share Your Knowledge) -->
+            <nav class="site-footer__nav site-footer__nav--legal" aria-label="<?php esc_attr_e('Footer Legal Navigation', 'humanitarian'); ?>">
+                <ul>
+                    <li><a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Contact Us', 'humanitarian'); ?></a></li>
+                    <li><a href="<?php echo esc_url(home_url('/cookies/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Cookies', 'humanitarian'); ?></a></li>
+                    <li><a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Privacy Policy', 'humanitarian'); ?></a></li>
+                    <li><a href="<?php echo esc_url(home_url('/child-safeguarding-policy/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Child Safeguard Policy', 'humanitarian'); ?></a></li>
+                    <li><a href="<?php echo esc_url(home_url('/content-usage-policy/')); ?>" class="site-footer__nav-link"><?php esc_html_e('Content Usage Policy and User Agreement', 'humanitarian'); ?></a></li>
+                </ul>
+            </nav>
 
         </div>
 
-        <!-- Bottom Bar -->
+        <!-- Bottom Bar (simplified - just copyright) -->
         <div class="site-footer__bottom">
             <p>
                 <?php
@@ -150,28 +141,6 @@ if (!defined('ABSPATH')) {
                 );
                 ?>
             </p>
-            <nav class="site-footer__legal" aria-label="<?php esc_attr_e('Legal Navigation', 'humanitarian'); ?>">
-                <?php
-                if (has_nav_menu('footer-legal')) {
-                    wp_nav_menu(array(
-                        'theme_location' => 'footer-legal',
-                        'container'      => false,
-                        'items_wrap'     => '%3$s',
-                        'depth'          => 1,
-                        'link_before'    => '<span class="site-footer__legal-link">',
-                        'link_after'     => '</span>',
-                    ));
-                } else {
-                    ?>
-                    <a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="site-footer__legal-link"><?php esc_html_e('Contact Us', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/cookies/')); ?>" class="site-footer__legal-link"><?php esc_html_e('Cookies', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" class="site-footer__legal-link"><?php esc_html_e('Privacy Policy', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/child-safeguard-policy/')); ?>" class="site-footer__legal-link"><?php esc_html_e('Child Safeguard Policy', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/content-usage-policy/')); ?>" class="site-footer__legal-link"><?php esc_html_e('Content Usage Policy and User Agreement', 'humanitarian'); ?></a>
-                    <?php
-                }
-                ?>
-            </nav>
         </div>
     </div>
 </footer>

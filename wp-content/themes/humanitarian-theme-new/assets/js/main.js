@@ -53,6 +53,15 @@
     };
 
     /**
+     * Menu dropdown toggle functionality (for slide menu)
+     */
+    window.toggleMenuDropdown = function(button) {
+        const dropdown = button.closest('.menu-slide__dropdown');
+        if (!dropdown) return;
+        dropdown.classList.toggle('open');
+    };
+
+    /**
      * Close menu/search on escape key
      */
     document.addEventListener('keydown', function(e) {
@@ -158,17 +167,9 @@
      */
     function initSearch() {
         const searchBtn = document.querySelector('.header-search-btn');
-        const searchMobile = document.querySelector('.header-search-mobile');
 
         if (searchBtn) {
             searchBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                toggleSearch();
-            });
-        }
-
-        if (searchMobile) {
-            searchMobile.addEventListener('click', function(e) {
                 e.preventDefault();
                 toggleSearch();
             });
@@ -501,6 +502,18 @@
     }
 
     /**
+     * Close mobile language dropdown on outside click
+     */
+    document.addEventListener('click', function(e) {
+        var mobileDropdowns = document.querySelectorAll('.language-dropdown--mobile.open');
+        mobileDropdowns.forEach(function(dropdown) {
+            if (!dropdown.contains(e.target)) {
+                dropdown.classList.remove('open');
+            }
+        });
+    });
+
+    /**
      * Initialize on DOM ready
      */
     document.addEventListener('DOMContentLoaded', function() {
@@ -513,10 +526,104 @@
         initPDFButton();
         initVoiceButton();
         initQRButton();
+        initPageTOC();
 
         // Add loaded class to body
         document.body.classList.add('loaded');
     });
+
+    /**
+     * Page Table of Contents - auto-generate from h2/h3 headings
+     */
+    function initPageTOC() {
+        var content = document.getElementById('pageEntryContent');
+        var tocList = document.getElementById('pageTocList');
+        var sidebar = document.getElementById('pageTocSidebar');
+
+        if (!content || !tocList || !sidebar) return;
+
+        var headings = content.querySelectorAll('h2, h3');
+        if (headings.length < 2) return;
+
+        // Show the sidebar
+        sidebar.classList.add('has-toc');
+
+        // Generate TOC items and add IDs to headings
+        headings.forEach(function(heading, index) {
+            var id = 'section-' + (index + 1);
+            heading.id = id;
+
+            var li = document.createElement('li');
+            li.className = 'page-toc__item';
+            if (heading.tagName === 'H3') {
+                li.className += ' page-toc__item--sub';
+            }
+
+            var a = document.createElement('a');
+            a.href = '#' + id;
+            a.className = 'page-toc__link';
+            a.textContent = heading.textContent;
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            li.appendChild(a);
+            tocList.appendChild(li);
+        });
+
+        // Mobile toggle
+        var tocToggle = document.getElementById('pageTocToggle');
+        if (tocToggle) {
+            tocToggle.addEventListener('click', function() {
+                var isOpen = sidebar.classList.toggle('toc-open');
+                tocToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+        }
+
+        // Close TOC on mobile when a link is clicked
+        tocList.querySelectorAll('.page-toc__link').forEach(function(link) {
+            link.addEventListener('click', function() {
+                if (window.innerWidth < 1024) {
+                    sidebar.classList.remove('toc-open');
+                    if (tocToggle) tocToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+
+        // Highlight active section on scroll
+        var tocLinks = tocList.querySelectorAll('.page-toc__link');
+        var tocScrollTimeout;
+
+        function updateActiveToc() {
+            var scrollPos = window.scrollY + 120;
+            var activeIndex = -1;
+
+            for (var i = headings.length - 1; i >= 0; i--) {
+                if (headings[i].offsetTop <= scrollPos) {
+                    activeIndex = i;
+                    break;
+                }
+            }
+
+            tocLinks.forEach(function(link, i) {
+                if (i === activeIndex) {
+                    link.classList.add('is-active');
+                } else {
+                    link.classList.remove('is-active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', function() {
+            if (tocScrollTimeout) {
+                window.cancelAnimationFrame(tocScrollTimeout);
+            }
+            tocScrollTimeout = window.requestAnimationFrame(updateActiveToc);
+        }, { passive: true });
+
+        updateActiveToc();
+    }
 
     /**
      * Handle window resize

@@ -1,0 +1,16 @@
+Siteground ssh :
+Hostname: es27.siteground.eu
+Username: u2152-rcvjilujpo4b
+Port: 18765
+Password: "2@1@;335lx@v"
+
+public : key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfQSmLlTjhtOqUtMTDa9eMy1JRgZ/HYhNZ0mlidS9vp
+-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABByg/WB5F
+M2pWzJw9U6eT30AAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAIIfQSmLlTjhtOqUt
+MTDa9eMy1JRgZ/HYhNZ0mlidS9vpAAAAkE+qQ2GGFrsEfAtTBc175ccl+xRcjWxGegXBjB
+eBndP6ENz7nD9Eg8V2oK1P2jcrAadLt/Lxpj91PcAh61eBIfpbjQaZKzqz1K2lM+E7U7Um
+TruT11Jkz0T27yhs9getBhRjJSCwuSXp/cv+AtNqJuiufFd3MOih1TbY08lwYjM5vWCHHf
+EuBCCzvGwWaMhs8g==
+-----END OPENSSH PRIVATE KEY-----

@@ -25,10 +25,5 @@ if (!defined('ABSPATH')) {
     </div>
     <div class="card-grid__content">
         <h3 class="card-grid__title"><?php the_title(); ?></h3>
-        <div class="card-grid__meta">
-            <span><?php humanitarian_relative_date(); ?></span>
-            <span class="card-grid__meta-separator">&bull;</span>
-            <span><?php echo esc_html(humanitarian_reading_time()); ?></span>
-        </div>
     </div>
 </article>

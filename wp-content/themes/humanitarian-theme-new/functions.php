@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 /**
  * Define theme constants
  */
-define('HUMANITARIAN_VERSION', '1.0.0');
+define('HUMANITARIAN_VERSION', '1.0.9');
 define('HUMANITARIAN_DIR', get_template_directory());
 define('HUMANITARIAN_URI', get_template_directory_uri());
 
@@ -38,14 +38,21 @@ require_once HUMANITARIAN_DIR . '/inc/shortcodes.php';
 require_once HUMANITARIAN_DIR . '/inc/frontend-auth.php';
 // DISABLED: Causes infinite post creation loop
 // require_once HUMANITARIAN_DIR . '/inc/auto-translate.php';
-// DISABLED: Needs update for simple-language system
+// DISABLED: Replaced by AWS Translate
 // require_once HUMANITARIAN_DIR . '/inc/deepl-translation.php';
+
+// AWS integrations (Polly TTS + Translate)
+require_once HUMANITARIAN_DIR . '/inc/aws-polly.php';
+require_once HUMANITARIAN_DIR . '/inc/aws-translate.php';
 require_once HUMANITARIAN_DIR . '/inc/email-verification.php';
 require_once HUMANITARIAN_DIR . '/inc/pdf-generator.php';
 require_once HUMANITARIAN_DIR . '/inc/post-notifications.php';
 require_once HUMANITARIAN_DIR . '/inc/qr-generator.php';
 require_once HUMANITARIAN_DIR . '/inc/admin-simplify.php';
 require_once HUMANITARIAN_DIR . '/inc/translations-panel.php';
+require_once HUMANITARIAN_DIR . '/inc/publications-cpt.php';
+require_once HUMANITARIAN_DIR . '/inc/custom-avatar.php';
+require_once HUMANITARIAN_DIR . '/inc/auto-featured-image.php';
 
 /**
  * Enqueue scripts and styles
@@ -274,6 +281,59 @@ function humanitarian_save_post_options($post_id) {
     update_post_meta($post_id, '_humanitarian_editors_pick', $editors_pick);
 }
 add_action('save_post', 'humanitarian_save_post_options');
+
+/**
+ * Add extra user profile fields for author pages
+ */
+function humanitarian_extra_user_fields($user) {
+    ?>
+    <h3><?php esc_html_e('Author Profile Details', 'humanitarian'); ?></h3>
+    <table class="form-table">
+        <tr>
+            <th><label for="job_title"><?php esc_html_e('Job Title / Position', 'humanitarian'); ?></label></th>
+            <td><input type="text" name="job_title" id="job_title" value="<?php echo esc_attr(get_the_author_meta('job_title', $user->ID)); ?>" class="regular-text"></td>
+        </tr>
+        <tr>
+            <th><label for="organization"><?php esc_html_e('Organization', 'humanitarian'); ?></label></th>
+            <td><input type="text" name="organization" id="organization" value="<?php echo esc_attr(get_the_author_meta('organization', $user->ID)); ?>" class="regular-text"></td>
+        </tr>
+        <tr>
+            <th><label for="location"><?php esc_html_e('Location', 'humanitarian'); ?></label></th>
+            <td><input type="text" name="location" id="location" value="<?php echo esc_attr(get_the_author_meta('location', $user->ID)); ?>" class="regular-text"></td>
+        </tr>
+        <tr>
+            <th><label for="specialization"><?php esc_html_e('Specialization / Expertise', 'humanitarian'); ?></label></th>
+            <td><input type="text" name="specialization" id="specialization" value="<?php echo esc_attr(get_the_author_meta('specialization', $user->ID)); ?>" class="regular-text">
+            <p class="description"><?php esc_html_e('e.g. Conflict Resolution, International Law, Migration Studies', 'humanitarian'); ?></p></td>
+        </tr>
+        <tr>
+            <th><label for="education"><?php esc_html_e('Education', 'humanitarian'); ?></label></th>
+            <td><textarea name="education" id="education" rows="3" class="regular-text"><?php echo esc_textarea(get_the_author_meta('education', $user->ID)); ?></textarea>
+            <p class="description"><?php esc_html_e('One degree per line. e.g. PhD in International Relations, University of Oxford', 'humanitarian'); ?></p></td>
+        </tr>
+        <tr>
+            <th><label for="linkedin"><?php esc_html_e('LinkedIn URL', 'humanitarian'); ?></label></th>
+            <td><input type="url" name="linkedin" id="linkedin" value="<?php echo esc_url(get_the_author_meta('linkedin', $user->ID)); ?>" class="regular-text"></td>
+        </tr>
+    </table>
+    <?php
+}
+add_action('show_user_profile', 'humanitarian_extra_user_fields');
+add_action('edit_user_profile', 'humanitarian_extra_user_fields');
+
+function humanitarian_save_extra_user_fields($user_id) {
+    if (!current_user_can('edit_user', $user_id)) {
+        return;
+    }
+    $fields = array('job_title', 'organization', 'location', 'specialization', 'education', 'linkedin');
+    foreach ($fields as $field) {
+        if (isset($_POST[$field])) {
+            update_user_meta($user_id, $field, sanitize_text_field($_POST[$field]));
+        }
+    }
+}
+add_action('personal_options_update', 'humanitarian_save_extra_user_fields');
+add_action('edit_user_profile_update', 'humanitarian_save_extra_user_fields');
 
 /**
  * Add image sizes note to media uploader

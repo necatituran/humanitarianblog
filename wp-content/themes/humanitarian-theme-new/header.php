@@ -32,253 +32,240 @@ if (!defined('ABSPATH')) {
     <?php esc_html_e('Skip to content', 'humanitarian'); ?>
 </a>
 
-<!-- Top Strip - Navy Blue -->
-<div class="top-strip">
-    <div class="container top-strip__inner">
-        <div class="top-strip__left">
-            <!-- Language Switcher Dropdown -->
-            <div class="language-dropdown">
-                <button type="button" class="language-dropdown__toggle" id="langDropdownBtn" aria-expanded="false" aria-haspopup="true">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                    </svg>
-                    <span><?php esc_html_e('Language', 'humanitarian'); ?></span>
-                    <svg class="language-dropdown__arrow" width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div class="language-dropdown__menu" id="langDropdownMenu" role="menu">
-                    <?php
-                    // Simple language system - no Polylang needed
-                    if (function_exists('humanitarian_language_switcher')) {
-                        echo humanitarian_language_switcher();
-                    }
-                    ?>
-                </div>
-            </div>
-            <div class="top-strip__tagline">
-                <?php echo esc_html(get_theme_mod('humanitarian_top_tagline', __('No News. Just Knowledge—by People Like You.', 'humanitarian'))); ?>
-            </div>
-        </div>
-        <div class="top-strip__right">
-            <nav class="top-strip__nav">
-                <?php
-                if (has_nav_menu('top-strip')) {
-                    wp_nav_menu(array(
-                        'theme_location' => 'top-strip',
-                        'container'      => false,
-                        'items_wrap'     => '%3$s',
-                        'link_before'    => '<span class="top-strip__link">',
-                        'link_after'     => '</span>',
-                        'depth'          => 1,
-                    ));
-                } else {
-                    // Default links - About Us, Publish With Us, Contact Us
-                    ?>
-                    <a href="<?php echo esc_url(home_url('/about-us/')); ?>" class="top-strip__link"><?php esc_html_e('About Us', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/publish-with-us/')); ?>" class="top-strip__link"><?php esc_html_e('Publish With Us', 'humanitarian'); ?></a>
-                    <a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="top-strip__link"><?php esc_html_e('Contact Us', 'humanitarian'); ?></a>
-                    <?php
-                }
-                ?>
-            </nav>
-            <!-- Privacy Dropdown -->
-            <div class="privacy-dropdown">
-                <button type="button" class="privacy-dropdown__toggle">
-                    <span><?php esc_html_e('Privacy', 'humanitarian'); ?></span>
-                    <svg class="privacy-dropdown__arrow" width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
-                    </svg>
-                </button>
-                <div class="privacy-dropdown__menu">
-                    <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" class="privacy-dropdown__item">
-                        <?php esc_html_e('Privacy Policy', 'humanitarian'); ?>
-                    </a>
-                    <a href="<?php echo esc_url(home_url('/child-safeguard/')); ?>" class="privacy-dropdown__item">
-                        <?php esc_html_e('Child Safeguard Policy', 'humanitarian'); ?>
-                    </a>
-                    <a href="<?php echo esc_url(home_url('/content-usage/')); ?>" class="privacy-dropdown__item">
-                        <?php esc_html_e('Content Usage Policy', 'humanitarian'); ?>
-                    </a>
-                    <a href="<?php echo esc_url(home_url('/user-agreement/')); ?>" class="privacy-dropdown__item">
-                        <?php esc_html_e('User Agreement', 'humanitarian'); ?>
-                    </a>
-                </div>
-            </div>
-            <!-- Login/Member Button -->
-            <a href="<?php echo is_user_logged_in() ? esc_url(admin_url('profile.php')) : esc_url(wp_login_url(get_permalink())); ?>" class="top-strip__login">
-                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
-                </svg>
-                <?php
-                if (is_user_logged_in()) {
-                    $current_user = wp_get_current_user();
-                    echo esc_html($current_user->display_name);
-                } else {
-                    esc_html_e('Login', 'humanitarian');
-                }
-                ?>
-            </a>
-        </div>
-    </div>
+<!-- Mobile Tagline Strip (visible only on mobile) -->
+<div class="mobile-tagline-strip">
+    <span class="mobile-tagline-strip__text">
+        <?php echo esc_html(get_theme_mod('humanitarian_top_tagline', __('No news - knowledge from humanitarians to everyone', 'humanitarian'))); ?>
+    </span>
 </div>
 
-<!-- Header -->
+<!-- Header - White/Bone background -->
 <header id="header" class="site-header">
-    <!-- Top Row: Navigation + Actions -->
-    <div class="container site-header__nav-row">
-        <!-- Mobile Menu Button -->
-        <button class="site-header__mobile-menu-btn" onclick="toggleMenu()" aria-label="<?php esc_attr_e('Open Menu', 'humanitarian'); ?>">
-            <svg class="w-6 h-6" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-            </svg>
-        </button>
-
-        <!-- Desktop Navigation -->
-        <nav class="main-nav" aria-label="<?php esc_attr_e('Primary Navigation', 'humanitarian'); ?>">
-            <?php
-            if (has_nav_menu('primary')) {
-                wp_nav_menu(array(
-                    'theme_location' => 'primary',
-                    'container'      => false,
-                    'items_wrap'     => '%3$s',
-                    'walker'         => new Humanitarian_Primary_Nav_Walker(),
-                    'depth'          => 1,
-                ));
-            } else {
-                // Default navigation - Main categories
-                $main_categories = array(
-                    'technical-guides' => __('Technical Guides', 'humanitarian'),
-                    'aid-and-policy' => __('Aid and Policy', 'humanitarian'),
-                    'environment-and-conflict' => __('Environment and Conflict', 'humanitarian'),
-                    'stories-from-the-field' => __('Stories from the Field', 'humanitarian'),
-                );
-                foreach ($main_categories as $slug => $name) {
-                    $category = get_category_by_slug($slug);
-                    $link = $category ? get_category_link($category->term_id) : home_url('/category/' . $slug . '/');
-                    printf(
-                        '<a href="%s" class="main-nav__link">%s</a>',
-                        esc_url($link),
-                        esc_html($name)
-                    );
-                }
-            }
-            ?>
-        </nav>
-
-        <!-- Actions -->
-        <div class="site-header__actions">
-            <button class="header-search-btn" aria-label="<?php esc_attr_e('Search', 'humanitarian'); ?>">
-                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <circle cx="11" cy="11" r="8"/>
-                    <path stroke-linecap="round" d="m21 21-4.35-4.35"/>
-                </svg>
-            </button>
-            <button class="header-menu-btn" onclick="toggleMenu()">
-                <svg class="header-menu-btn__icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+    <div class="container site-header__inner">
+        <!-- Left: Menu Button + Search (mobile) + Tagline -->
+        <div class="site-header__left">
+            <!-- Mobile/Desktop Menu Button -->
+            <button class="site-header__menu-btn" onclick="toggleMenu()" aria-label="<?php esc_attr_e('Open Menu', 'humanitarian'); ?>">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
-                <span><?php esc_html_e('Menu', 'humanitarian'); ?></span>
             </button>
-            <button class="header-search-mobile" aria-label="<?php esc_attr_e('Search', 'humanitarian'); ?>">
+
+            <!-- Mobile Search Button (left-aligned, mobile only) -->
+            <button class="header-search-mobile-left" aria-label="<?php esc_attr_e('Search', 'humanitarian'); ?>" onclick="toggleSearch()">
                 <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <circle cx="11" cy="11" r="8"/>
                     <path stroke-linecap="round" d="m21 21-4.35-4.35"/>
                 </svg>
             </button>
-        </div>
-    </div>
 
-    <!-- Bottom Row: Centered Logo -->
-    <div class="container site-header__logo-row">
-        <?php humanitarian_site_logo(); ?>
+            <!-- Tagline (desktop only, moved to left) -->
+            <span class="site-header__tagline">
+                <?php echo esc_html(get_theme_mod('humanitarian_top_tagline', __('No news - knowledge from humanitarians to everyone', 'humanitarian'))); ?>
+            </span>
+        </div>
+
+        <!-- Center: Logo -->
+        <div class="site-header__center">
+            <?php humanitarian_site_logo(); ?>
+        </div>
+
+        <!-- Right: Navigation Links + Language -->
+        <div class="site-header__right">
+            <!-- Nav row with links and login -->
+            <div class="site-header__nav-row">
+                <nav class="header-nav" aria-label="<?php esc_attr_e('Header Navigation', 'humanitarian'); ?>">
+                    <a href="<?php echo esc_url(home_url('/about-us/')); ?>" class="header-nav__link"><?php esc_html_e('About Us', 'humanitarian'); ?></a>
+                    <a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="header-nav__link"><?php esc_html_e('Contact', 'humanitarian'); ?></a>
+
+                    <!-- Policies Dropdown -->
+                    <div class="policies-dropdown">
+                        <button type="button" class="policies-dropdown__toggle">
+                            <span><?php esc_html_e('Policies', 'humanitarian'); ?></span>
+                            <svg class="policies-dropdown__arrow" width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="policies-dropdown__menu">
+                            <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" class="policies-dropdown__item">
+                                <?php esc_html_e('Privacy Policy', 'humanitarian'); ?>
+                            </a>
+                            <a href="<?php echo esc_url(home_url('/child-safeguarding-policy/')); ?>" class="policies-dropdown__item">
+                                <?php esc_html_e('Child Safeguard Policy', 'humanitarian'); ?>
+                            </a>
+                            <a href="<?php echo esc_url(home_url('/content-usage/')); ?>" class="policies-dropdown__item">
+                                <?php esc_html_e('Content Usage Policy', 'humanitarian'); ?>
+                            </a>
+                            <a href="<?php echo esc_url(home_url('/user-agreement/')); ?>" class="policies-dropdown__item">
+                                <?php esc_html_e('User Agreement', 'humanitarian'); ?>
+                            </a>
+                        </div>
+                    </div>
+
+                    <a href="<?php echo esc_url(home_url('/publications/')); ?>" class="header-nav__link"><?php esc_html_e('Publications', 'humanitarian'); ?></a>
+                </nav>
+
+                <!-- Login Button -->
+                <a href="<?php echo is_user_logged_in() ? esc_url(admin_url('profile.php')) : esc_url(wp_login_url(get_permalink())); ?>" class="header-login-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+                    </svg>
+                    <span class="header-login-btn__text">
+                    <?php
+                    if (is_user_logged_in()) {
+                        $current_user = wp_get_current_user();
+                        echo esc_html($current_user->display_name);
+                    } else {
+                        esc_html_e('Login', 'humanitarian');
+                    }
+                    ?>
+                    </span>
+                </a>
+
+                <!-- Language Dropdown (minimal) -->
+                <?php
+                $current_lang = function_exists('humanitarian_get_current_language') ? humanitarian_get_current_language() : 'en';
+                $lang_labels = array('en' => 'EN', 'fr' => 'FR', 'ar' => 'AR');
+                $current_label = isset($lang_labels[$current_lang]) ? $lang_labels[$current_lang] : 'EN';
+                ?>
+                <div class="language-dropdown language-dropdown--minimal">
+                    <a href="<?php echo esc_url(add_query_arg('lang', 'en', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__toggle">
+                        <span class="language-dropdown__text"><?php echo esc_html($current_label); ?></span>
+                        <svg class="language-dropdown__arrow" width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
+                        </svg>
+                    </a>
+                    <div class="language-dropdown__menu" role="menu">
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'en', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'en' ? ' is-active' : ''; ?>">English</a>
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'fr', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'fr' ? ' is-active' : ''; ?>">Français</a>
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'ar', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'ar' ? ' is-active' : ''; ?>">العربية</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Controls (visible only on mobile/tablet) -->
+            <div class="site-header__mobile-controls">
+                <!-- Mobile Search Button -->
+                <button class="header-search-mobile" aria-label="<?php esc_attr_e('Search', 'humanitarian'); ?>" onclick="toggleSearch()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path stroke-linecap="round" d="m21 21-4.35-4.35"/>
+                    </svg>
+                </button>
+
+                <!-- Mobile Login Button -->
+                <a href="<?php echo is_user_logged_in() ? esc_url(admin_url('profile.php')) : esc_url(wp_login_url(get_permalink())); ?>" class="header-login-btn header-login-btn--mobile">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+                    </svg>
+                </a>
+
+                <!-- Mobile Language Dropdown -->
+                <div class="language-dropdown language-dropdown--mobile">
+                    <button type="button" class="language-dropdown__toggle" onclick="this.parentElement.classList.toggle('open')" aria-label="<?php esc_attr_e('Select Language', 'humanitarian'); ?>">
+                        <span class="language-dropdown__text"><?php echo esc_html($current_label); ?></span>
+                        <svg class="language-dropdown__arrow" width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="language-dropdown__menu" role="menu">
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'en', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'en' ? ' is-active' : ''; ?>">EN</a>
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'fr', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'fr' ? ' is-active' : ''; ?>">FR</a>
+                        <a href="<?php echo esc_url(add_query_arg('lang', 'ar', home_url(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))); ?>" class="language-dropdown__item<?php echo $current_lang === 'ar' ? ' is-active' : ''; ?>">AR</a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </header>
 
-<!-- Menu Overlay -->
-<div id="menuOverlay" class="menu-overlay">
-    <div class="container menu-overlay__inner">
-        <div class="menu-overlay__header">
-            <?php humanitarian_site_logo(); ?>
-            <button class="menu-overlay__close" onclick="toggleMenu()" aria-label="<?php esc_attr_e('Close Menu', 'humanitarian'); ?>">
-                <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+<!-- Navy Menu Bar - Category Navigation -->
+<nav class="nav-bar" aria-label="<?php esc_attr_e('Main Category Navigation', 'humanitarian'); ?>">
+    <div class="container nav-bar__inner">
+        <?php
+        if (has_nav_menu('primary')) {
+            wp_nav_menu(array(
+                'theme_location' => 'primary',
+                'container'      => false,
+                'items_wrap'     => '<div class="nav-bar__links">%3$s</div>',
+                'walker'         => new Humanitarian_NavBar_Walker(),
+                'depth'          => 1,
+            ));
+        } else {
+            // Default navigation - Main categories
+            ?>
+            <div class="nav-bar__links">
+                <a href="<?php echo esc_url(home_url('/category/technical-guides/')); ?>" class="nav-bar__link"><?php esc_html_e('Technical Guides', 'humanitarian'); ?></a>
+                <a href="<?php echo esc_url(home_url('/category/conflict/')); ?>" class="nav-bar__link"><?php esc_html_e('Conflict', 'humanitarian'); ?></a>
+                <a href="<?php echo esc_url(home_url('/category/aid-and-policy/')); ?>" class="nav-bar__link"><?php esc_html_e('Aid and Policy', 'humanitarian'); ?></a>
+                <a href="<?php echo esc_url(home_url('/category/stories-from-the-field/')); ?>" class="nav-bar__link"><?php esc_html_e('Stories from the Field', 'humanitarian'); ?></a>
+            </div>
+            <?php
+        }
+        ?>
+        <!-- Search Button in Nav Bar -->
+        <button class="nav-bar__search" aria-label="<?php esc_attr_e('Search', 'humanitarian'); ?>" onclick="toggleSearch()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path stroke-linecap="round" d="m21 21-4.35-4.35"/>
+            </svg>
+        </button>
+    </div>
+</nav>
+
+<!-- Left Slide-in Menu -->
+<div id="menuOverlay" class="menu-slide">
+    <div class="menu-slide__panel">
+        <div class="menu-slide__header">
+            <button class="menu-slide__close" onclick="toggleMenu()" aria-label="<?php esc_attr_e('Close Menu', 'humanitarian'); ?>">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
-        <div class="menu-overlay__content">
-            <!-- Sections -->
-            <div class="menu-overlay__sections">
-                <h3 class="menu-overlay__sections-title"><?php esc_html_e('Sections', 'humanitarian'); ?></h3>
+        <div class="menu-slide__content">
+            <!-- All Menu Links -->
+            <div class="menu-slide__links">
                 <?php
                 if (has_nav_menu('primary')) {
                     wp_nav_menu(array(
                         'theme_location' => 'primary',
                         'container'      => false,
                         'items_wrap'     => '%3$s',
-                        'walker'         => new Humanitarian_Overlay_Nav_Walker(),
+                        'walker'         => new Humanitarian_SlideMenu_Walker(),
                         'depth'          => 1,
                     ));
                 } else {
-                    // Default navigation - Main categories
-                    $overlay_categories = array(
-                        'technical-guides' => __('Technical Guides', 'humanitarian'),
-                        'aid-and-policy' => __('Aid and Policy', 'humanitarian'),
-                        'environment-and-conflict' => __('Environment and Conflict', 'humanitarian'),
-                        'stories-from-the-field' => __('Stories from the Field', 'humanitarian'),
-                    );
-                    foreach ($overlay_categories as $slug => $name) {
-                        $category = get_category_by_slug($slug);
-                        $link = $category ? get_category_link($category->term_id) : home_url("/category/{$slug}/");
-                        printf(
-                            '<a href="%s" class="menu-overlay__section-link">%s</a>',
-                            esc_url($link),
-                            esc_html($name)
-                        );
-                    }
+                    ?>
+                    <a href="<?php echo esc_url(home_url('/category/technical-guides/')); ?>" class="menu-slide__link"><?php esc_html_e('Technical Guides', 'humanitarian'); ?></a>
+                    <a href="<?php echo esc_url(home_url('/category/conflict/')); ?>" class="menu-slide__link"><?php esc_html_e('Conflict', 'humanitarian'); ?></a>
+                    <a href="<?php echo esc_url(home_url('/category/aid-and-policy/')); ?>" class="menu-slide__link"><?php esc_html_e('Aid and Policy', 'humanitarian'); ?></a>
+                    <a href="<?php echo esc_url(home_url('/category/stories-from-the-field/')); ?>" class="menu-slide__link"><?php esc_html_e('Stories from the Field', 'humanitarian'); ?></a>
+                    <?php
                 }
                 ?>
-            </div>
+                <a href="<?php echo esc_url(home_url('/about-us/')); ?>" class="menu-slide__link"><?php esc_html_e('About Us', 'humanitarian'); ?></a>
+                <a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="menu-slide__link"><?php esc_html_e('Contact', 'humanitarian'); ?></a>
+                <a href="<?php echo esc_url(home_url('/publications/')); ?>" class="menu-slide__link"><?php esc_html_e('Publications', 'humanitarian'); ?></a>
 
-            <!-- More Links -->
-            <div class="menu-overlay__more">
-                <h3 class="menu-overlay__more-title"><?php esc_html_e('More', 'humanitarian'); ?></h3>
-                <ul class="menu-overlay__more-links">
-                    <li>
-                        <a href="<?php echo esc_url(home_url('/about-us/')); ?>" class="menu-overlay__more-link">
-                            <span><?php esc_html_e('About Us', 'humanitarian'); ?></span>
-                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/>
-                            </svg>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="<?php echo esc_url(home_url('/publish-with-us/')); ?>" class="menu-overlay__more-link">
-                            <span><?php esc_html_e('Publish With Us', 'humanitarian'); ?></span>
-                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/>
-                            </svg>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="<?php echo esc_url(home_url('/contact-us/')); ?>" class="menu-overlay__more-link">
-                            <span><?php esc_html_e('Contact Us', 'humanitarian'); ?></span>
-                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/>
-                            </svg>
-                        </a>
-                    </li>
-                </ul>
+                <!-- Become an Author Button -->
+                <a href="<?php echo esc_url(home_url('/about-us/#become-author')); ?>" class="menu-slide__link menu-slide__link--highlight"><?php esc_html_e('Become an Author', 'humanitarian'); ?></a>
 
-                <!-- Newsletter Box -->
-                <div class="menu-overlay__newsletter">
-                    <h4 class="menu-overlay__newsletter-title"><?php esc_html_e('Subscribe to our newsletter', 'humanitarian'); ?></h4>
-                    <p class="menu-overlay__newsletter-text"><?php esc_html_e('Join humanitarians worldwide getting the latest knowledge delivered to their inbox.', 'humanitarian'); ?></p>
-                    <a href="<?php echo esc_url(get_theme_mod('humanitarian_newsletter_url', '#')); ?>" class="menu-overlay__newsletter-btn">
-                        <?php esc_html_e('Subscribe', 'humanitarian'); ?>
-                    </a>
+                <!-- Policies Dropdown -->
+                <div class="menu-slide__dropdown">
+                    <button class="menu-slide__dropdown-toggle" onclick="toggleMenuDropdown(this)">
+                        <?php esc_html_e('Policies', 'humanitarian'); ?>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="menu-slide__dropdown-menu">
+                        <a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>" class="menu-slide__dropdown-item"><?php esc_html_e('Privacy Policy', 'humanitarian'); ?></a>
+                        <a href="<?php echo esc_url(home_url('/cookie-policy/')); ?>" class="menu-slide__dropdown-item"><?php esc_html_e('Cookie Policy', 'humanitarian'); ?></a>
+                        <a href="<?php echo esc_url(home_url('/content-usage-policy/')); ?>" class="menu-slide__dropdown-item"><?php esc_html_e('Content Usage Policy', 'humanitarian'); ?></a>
+                        <a href="<?php echo esc_url(home_url('/child-safeguarding-policy/')); ?>" class="menu-slide__dropdown-item"><?php esc_html_e('Child Safeguarding Policy', 'humanitarian'); ?></a>
+                    </div>
                 </div>
             </div>
         </div>

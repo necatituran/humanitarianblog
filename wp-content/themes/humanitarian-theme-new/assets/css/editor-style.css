@@ -228,3 +228,67 @@
 .has-huge-font-size {
     font-size: 32px;
 }
+
+/* ==========================================================================
+   Special Content Boxes (Editor's Note, Key Points, etc.)
+   Usage: Add CSS class to a Group block via Advanced > Additional CSS class(es)
+   ========================================================================== */
+
+/* Editor's Note - Navy background with white text */
+.editor-styles-wrapper .editors-note,
+.editor-styles-wrapper .wp-block-group.editors-note {
+    background: #1a2634 !important;
+    color: white !important;
+    padding: 1.5rem 2rem !important;
+    margin: 2rem 0 !important;
+    border-radius: 4px;
+    border-left: 4px solid #3a5a7c;
+}
+
+.editor-styles-wrapper .editors-note p,
+.editor-styles-wrapper .editors-note h2,
+.editor-styles-wrapper .editors-note h3,
+.editor-styles-wrapper .editors-note h4,
+.editor-styles-wrapper .editors-note strong,
+.editor-styles-wrapper .wp-block-group.editors-note p,
+.editor-styles-wrapper .wp-block-group.editors-note h2,
+.editor-styles-wrapper .wp-block-group.editors-note h3,
+.editor-styles-wrapper .wp-block-group.editors-note h4,
+.editor-styles-wrapper .wp-block-group.editors-note strong {
+    color: white !important;
+}
+
+/* Key Points / Summary - Light blue background */
+.editor-styles-wrapper .key-points,
+.editor-styles-wrapper .wp-block-group.key-points {
+    background: #e8f4f8 !important;
+    color: #1a2634 !important;
+    padding: 1.5rem 2rem !important;
+    margin: 2rem 0 !important;
+    border-radius: 4px;
+    border-left: 4px solid #1a2634;
+}
+
+/* Warning / Important - Yellow background */
+.editor-styles-wrapper .warning-box,
+.editor-styles-wrapper .wp-block-group.warning-box {
+    background: #fff3cd !important;
+    color: #856404 !important;
+    padding: 1.5rem 2rem !important;
+    margin: 2rem 0 !important;
+    border-radius: 4px;
+    border-left: 4px solid #ffc107;
+}
+
+/* Quote Box - Elegant styled quote */
+.editor-styles-wrapper .quote-box,
+.editor-styles-wrapper .wp-block-group.quote-box {
+    background: #f8f5f0 !important;
+    color: #44403c !important;
+    padding: 2rem 2.5rem !important;
+    margin: 2rem 0 !important;
+    border-left: 4px solid #8B4513;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: 1.125rem;
+}

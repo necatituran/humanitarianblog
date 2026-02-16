@@ -23,7 +23,4 @@ if (!defined('ABSPATH')) {
         </div>
     </div>
     <h3 class="card-picks__title"><?php the_title(); ?></h3>
-    <div class="card-picks__link">
-        <?php esc_html_e('Read Article', 'humanitarian'); ?>
-    </div>
 </article>

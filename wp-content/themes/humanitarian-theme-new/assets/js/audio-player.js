@@ -1,16 +1,17 @@
 /**
- * Audio Player with Web Speech API (Text-to-Speech)
+ * Audio Player - AWS Polly with Web Speech API Fallback
  *
- * Uses browser's built-in TTS - completely FREE, no API keys needed
- * Works in Chrome, Firefox, Safari, Edge
+ * Tries AWS Polly first for high-quality TTS.
+ * Falls back to browser's built-in Web Speech API when Polly is unavailable.
  *
  * @package HumanitarianBlog
- * @since 1.0.0
+ * @since 1.1.0
  */
 
 (function() {
     'use strict';
 
+    // Web Speech API state
     let synth = window.speechSynthesis;
     let utterance = null;
     let isPlaying = false;
@@ -20,29 +21,58 @@
     let chunks = [];
     let currentChunkIndex = 0;
 
+    // Polly state
+    let pollyEnabled = false;
+    let pollyAudio = null;
+
     document.addEventListener('DOMContentLoaded', function() {
+        checkPollyStatus();
         initAudioPlayer();
     });
+
+    /**
+     * Check if AWS Polly is available
+     */
+    function checkPollyStatus() {
+        if (typeof humanitarianAjax === 'undefined') return;
+
+        var formData = new URLSearchParams();
+        formData.append('action', 'polly_status');
+        formData.append('nonce', humanitarianAjax.nonce);
+
+        fetch(humanitarianAjax.ajaxurl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success && data.data.enabled) {
+                pollyEnabled = true;
+                console.log('AWS Polly: enabled');
+            } else {
+                console.log('AWS Polly: not configured, using browser TTS');
+            }
+        })
+        .catch(function() {
+            console.log('AWS Polly: check failed, using browser TTS');
+        });
+    }
 
     /**
      * Initialize audio player
      */
     function initAudioPlayer() {
-        const listenButton = document.getElementById('listen-button');
-        const listenButtonHero = document.getElementById('listen-button-hero');
-
-        // Check browser support
-        if (!synth) {
-            if (listenButton) listenButton.style.display = 'none';
-            if (listenButtonHero) listenButtonHero.style.display = 'none';
-            console.log('Speech synthesis not supported');
-            return;
+        // New action button (content-single.php)
+        var voiceBtn = document.getElementById('action-voice-btn');
+        if (voiceBtn) {
+            voiceBtn.addEventListener('click', toggleAudio);
         }
 
-        // If neither button exists, exit
-        if (!listenButton && !listenButtonHero) return;
+        // Legacy buttons
+        var listenButton = document.getElementById('listen-button');
+        var listenButtonHero = document.getElementById('listen-button-hero');
 
-        // Bind click events to both buttons
         if (listenButton) {
             listenButton.addEventListener('click', toggleAudio);
         }
@@ -50,7 +80,18 @@
             listenButtonHero.addEventListener('click', toggleAudio);
         }
 
-        // Audio controls (these are in the hidden audio-player div)
+        // Voice player controls
+        var playPauseBtn = document.getElementById('voice-play-pause');
+        if (playPauseBtn) {
+            playPauseBtn.addEventListener('click', togglePlayPause);
+        }
+
+        var stopBtn = document.getElementById('voice-stop');
+        if (stopBtn) {
+            stopBtn.addEventListener('click', stopAudio);
+        }
+
+        // Legacy audio controls
         document.addEventListener('click', function(e) {
             if (e.target.closest('#audio-play-pause')) {
                 togglePlayPause();
@@ -61,12 +102,13 @@
         });
 
         // Speed change
-        const speedSelect = document.getElementById('audio-speed');
+        var speedSelect = document.getElementById('voice-speed') || document.getElementById('audio-speed');
         if (speedSelect) {
             speedSelect.addEventListener('change', function() {
                 currentRate = parseFloat(this.value);
-                // If playing, restart with new rate
-                if (isPlaying && !isPaused) {
+                if (pollyEnabled && pollyAudio) {
+                    pollyAudio.playbackRate = currentRate;
+                } else if (isPlaying && !isPaused) {
                     restartWithNewRate();
                 }
             });
@@ -88,46 +130,140 @@
      * Get clean text from article
      */
     function getArticleText() {
-        // Try multiple selectors for article content
-        const articleContent = document.querySelector('.article-content') ||
-                              document.querySelector('.entry-content') ||
-                              document.querySelector('.post-content');
+        var articleContent = document.querySelector('.article-content') ||
+                            document.querySelector('.entry-content') ||
+                            document.querySelector('.post-content');
 
         if (!articleContent) {
             return null;
         }
 
-        // Clone to avoid modifying the DOM
-        const clone = articleContent.cloneNode(true);
+        var clone = articleContent.cloneNode(true);
 
         // Remove unwanted elements
-        const unwanted = clone.querySelectorAll('script, style, noscript, iframe, .share-buttons, .related-articles, .comments, nav, .navigation');
-        unwanted.forEach(el => el.remove());
+        var unwanted = clone.querySelectorAll('script, style, noscript, iframe, .share-buttons, .related-articles, .comments, nav, .navigation');
+        unwanted.forEach(function(el) { el.remove(); });
 
-        // Get text
-        let text = clone.innerText || clone.textContent;
+        var text = clone.innerText || clone.textContent;
 
-        // Clean up the text
         text = text
-            .replace(/\s+/g, ' ')           // Multiple spaces to single
-            .replace(/\n+/g, '. ')          // Newlines to periods
-            .replace(/\.+/g, '.')           // Multiple periods to single
-            .replace(/\s+\./g, '.')         // Space before period
-            .replace(/\.\s*\./g, '.')       // Double periods
+            .replace(/\s+/g, ' ')
+            .replace(/\n+/g, '. ')
+            .replace(/\.+/g, '.')
+            .replace(/\s+\./g, '.')
+            .replace(/\.\s*\./g, '.')
             .trim();
 
         return text;
     }
 
     /**
-     * Split text into chunks for better reliability
+     * Start audio - tries Polly first, falls back to Web Speech
      */
-    function splitIntoChunks(text, maxLength = 200) {
-        const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-        const result = [];
-        let currentChunk = '';
+    function startAudio() {
+        var text = getArticleText();
 
-        for (const sentence of sentences) {
+        if (!text) {
+            showNotification('Could not find article content');
+            return;
+        }
+
+        isPlaying = true;
+        isPaused = false;
+        updateVoiceButton(true);
+        showVoicePlayer();
+
+        if (pollyEnabled) {
+            startPollyAudio(text);
+        } else {
+            startWebSpeech(text);
+        }
+    }
+
+    /**
+     * Start audio using AWS Polly
+     */
+    function startPollyAudio(text) {
+        showNotification('Loading audio...');
+
+        var formData = new URLSearchParams();
+        formData.append('action', 'polly_synthesize');
+        formData.append('nonce', humanitarianAjax.nonce);
+        formData.append('text', text.substring(0, 3000)); // Polly limit
+
+        // Try to get post ID from body class
+        var bodyEl = document.body;
+        var postIdMatch = bodyEl.className.match(/postid-(\d+)/);
+        if (postIdMatch) {
+            formData.append('post_id', postIdMatch[1]);
+        }
+
+        fetch(humanitarianAjax.ajaxurl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!isPlaying) return; // User may have stopped
+
+            if (data.success && data.data.audio_url) {
+                pollyAudio = new Audio(data.data.audio_url);
+                pollyAudio.playbackRate = currentRate;
+
+                pollyAudio.addEventListener('ended', function() {
+                    stopAudio();
+                    showNotification('Finished reading');
+                });
+
+                pollyAudio.addEventListener('error', function() {
+                    console.log('Polly audio failed, falling back to browser TTS');
+                    pollyAudio = null;
+                    startWebSpeech(text);
+                });
+
+                pollyAudio.play();
+                showNotification('Reading article (Polly)...');
+                updatePlayPauseButton(true);
+            } else {
+                // Polly failed, use fallback
+                console.log('Polly error:', data.data);
+                startWebSpeech(text);
+            }
+        })
+        .catch(function(err) {
+            console.log('Polly request failed:', err);
+            startWebSpeech(text);
+        });
+    }
+
+    /**
+     * Start audio using Web Speech API (fallback)
+     */
+    function startWebSpeech(text) {
+        if (!synth) {
+            showNotification('Speech synthesis not supported in this browser');
+            stopAudio();
+            return;
+        }
+
+        chunks = splitIntoChunks(text, 200);
+        currentChunkIndex = 0;
+
+        showNotification('Reading article...');
+        readNextChunk();
+    }
+
+    /**
+     * Split text into chunks for Web Speech API
+     */
+    function splitIntoChunks(text, maxLength) {
+        var sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+        var result = [];
+        var currentChunk = '';
+
+        for (var i = 0; i < sentences.length; i++) {
+            var sentence = sentences[i];
             if ((currentChunk + sentence).length > maxLength && currentChunk.length > 0) {
                 result.push(currentChunk.trim());
                 currentChunk = sentence;
@@ -144,77 +280,36 @@
     }
 
     /**
-     * Start text-to-speech
-     */
-    function startAudio() {
-        const text = getArticleText();
-
-        if (!text) {
-            console.log('No article content found');
-            showNotification('Could not find article content');
-            return;
-        }
-
-        // Split into chunks for better reliability
-        chunks = splitIntoChunks(text, 200);
-        currentChunkIndex = 0;
-
-        console.log(`TTS: Starting with ${chunks.length} chunks`);
-
-        isPlaying = true;
-        isPaused = false;
-        updateListenButton(true);
-        showAudioPlayer();
-        showNotification('Reading article...');
-
-        // Start reading first chunk
-        readNextChunk();
-    }
-
-    /**
-     * Read the next chunk of text
+     * Read the next chunk (Web Speech API)
      */
     function readNextChunk() {
         if (currentChunkIndex >= chunks.length) {
-            // All chunks read
             stopAudio();
             showNotification('Finished reading');
             return;
         }
 
-        if (!isPlaying || isPaused) {
-            return;
-        }
+        if (!isPlaying || isPaused) return;
 
-        const chunk = chunks[currentChunkIndex];
+        var chunk = chunks[currentChunkIndex];
         utterance = new SpeechSynthesisUtterance(chunk);
 
-        // Get rate from speed selector or use default
-        const speedSelect = document.getElementById('audio-speed');
+        var speedSelect = document.getElementById('voice-speed') || document.getElementById('audio-speed');
         utterance.rate = speedSelect ? parseFloat(speedSelect.value) : currentRate;
-
-        // Set language
         utterance.lang = document.documentElement.lang || 'en-US';
 
-        // When chunk ends, read next
         utterance.onend = function() {
             currentChunkIndex++;
-            // Small delay between chunks for natural flow
             setTimeout(readNextChunk, 100);
         };
 
         utterance.onerror = function(e) {
-            console.error('Speech synthesis error:', e.error, e);
-            // Try to continue with next chunk on certain errors
-            if (e.error === 'interrupted' || e.error === 'canceled') {
-                // These are expected when stopping
-                return;
-            }
+            if (e.error === 'interrupted' || e.error === 'canceled') return;
             currentChunkIndex++;
             setTimeout(readNextChunk, 100);
         };
 
-        // Chrome bug workaround: pause and resume to prevent stopping
+        // Chrome bug workaround
         clearInterval(resumeInterval);
         resumeInterval = setInterval(function() {
             if (synth && synth.speaking && !synth.paused) {
@@ -223,15 +318,22 @@
             }
         }, 10000);
 
-        // Speak
         synth.speak(utterance);
         updatePlayPauseButton(true);
     }
 
     /**
-     * Stop audio
+     * Stop audio (both Polly and Web Speech)
      */
     function stopAudio() {
+        // Stop Polly audio
+        if (pollyAudio) {
+            pollyAudio.pause();
+            pollyAudio.currentTime = 0;
+            pollyAudio = null;
+        }
+
+        // Stop Web Speech
         if (synth) {
             synth.cancel();
         }
@@ -245,80 +347,90 @@
         chunks = [];
         currentChunkIndex = 0;
 
-        hideAudioPlayer();
-        updateListenButton(false);
+        hideVoicePlayer();
+        updateVoiceButton(false);
     }
 
     /**
      * Toggle play/pause
      */
     function togglePlayPause() {
-        if (!synth) return;
-
-        if (isPaused) {
-            // Resume
-            synth.resume();
-            isPaused = false;
-            updatePlayPauseButton(true);
-        } else if (synth.speaking) {
-            // Pause
-            synth.pause();
-            isPaused = true;
-            updatePlayPauseButton(false);
+        if (pollyAudio) {
+            // Polly mode
+            if (isPaused) {
+                pollyAudio.play();
+                isPaused = false;
+                updatePlayPauseButton(true);
+            } else {
+                pollyAudio.pause();
+                isPaused = true;
+                updatePlayPauseButton(false);
+            }
+        } else if (synth) {
+            // Web Speech mode
+            if (isPaused) {
+                synth.resume();
+                isPaused = false;
+                updatePlayPauseButton(true);
+            } else if (synth.speaking) {
+                synth.pause();
+                isPaused = true;
+                updatePlayPauseButton(false);
+            }
         }
     }
 
     /**
-     * Restart with new rate
+     * Restart with new rate (Web Speech)
      */
     function restartWithNewRate() {
         synth.cancel();
-        // Restart from current chunk
         setTimeout(readNextChunk, 100);
     }
 
     /**
-     * Show audio player controls
+     * Show voice player controls
      */
-    function showAudioPlayer() {
-        const audioPlayer = document.getElementById('audio-player');
-        if (audioPlayer) {
-            audioPlayer.style.display = 'block';
-            audioPlayer.classList.add('is-active');
+    function showVoicePlayer() {
+        var player = document.getElementById('voice-player') || document.getElementById('audio-player');
+        if (player) {
+            player.style.display = 'flex';
+            player.classList.add('is-active');
         }
         updatePlayPauseButton(true);
     }
 
     /**
-     * Hide audio player controls
+     * Hide voice player controls
      */
-    function hideAudioPlayer() {
-        const audioPlayer = document.getElementById('audio-player');
-        if (audioPlayer) {
-            audioPlayer.style.display = 'none';
-            audioPlayer.classList.remove('is-active');
+    function hideVoicePlayer() {
+        var player = document.getElementById('voice-player') || document.getElementById('audio-player');
+        if (player) {
+            player.style.display = 'none';
+            player.classList.remove('is-active');
         }
     }
 
     /**
-     * Update listen button state (both toolbar and hero buttons)
+     * Update voice/listen button state
      */
-    function updateListenButton(active) {
-        const listenButton = document.getElementById('listen-button');
-        const listenButtonHero = document.getElementById('listen-button-hero');
+    function updateVoiceButton(active) {
+        var voiceBtn = document.getElementById('action-voice-btn');
+        var listenButton = document.getElementById('listen-button');
+        var listenButtonHero = document.getElementById('listen-button-hero');
 
-        // Update toolbar button
-        if (listenButton) {
-            if (active) {
-                listenButton.classList.add('is-active');
-            } else {
-                listenButton.classList.remove('is-active');
+        [voiceBtn, listenButton].forEach(function(btn) {
+            if (btn) {
+                if (active) {
+                    btn.classList.add('is-active');
+                } else {
+                    btn.classList.remove('is-active');
+                }
             }
-        }
+        });
 
-        // Update hero button
         if (listenButtonHero) {
-            const textSpan = listenButtonHero.querySelector('.listen-text');
+            var textSpan = listenButtonHero.querySelector('.listen-text');
             if (active) {
                 listenButtonHero.classList.add('is-active');
                 if (textSpan) textSpan.textContent = 'Stop Listening';
@@ -330,41 +442,38 @@
     }
 
     /**
-     * Update play/pause button UI
+     * Update play/pause button icons
      */
     function updatePlayPauseButton(playing) {
-        const playIcon = document.querySelector('#audio-player .icon-play');
-        const pauseIcon = document.querySelector('#audio-player .icon-pause');
+        var containers = ['#voice-player', '#audio-player'];
+        containers.forEach(function(sel) {
+            var playIcon = document.querySelector(sel + ' .icon-play');
+            var pauseIcon = document.querySelector(sel + ' .icon-pause');
 
-        if (playIcon && pauseIcon) {
-            if (playing) {
-                playIcon.style.display = 'none';
-                pauseIcon.style.display = 'block';
-            } else {
-                playIcon.style.display = 'block';
-                pauseIcon.style.display = 'none';
+            if (playIcon && pauseIcon) {
+                playIcon.style.display = playing ? 'none' : 'block';
+                pauseIcon.style.display = playing ? 'block' : 'none';
             }
-        }
+        });
     }
 
     /**
-     * Show notification
+     * Show notification toast
      */
     function showNotification(message) {
-        // Remove existing notification
-        const existing = document.querySelector('.audio-notification');
+        var existing = document.querySelector('.audio-notification');
         if (existing) existing.remove();
 
-        const notification = document.createElement('div');
+        var notification = document.createElement('div');
         notification.className = 'notification audio-notification show';
         notification.textContent = message;
         notification.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#10b981;color:white;padding:12px 24px;border-radius:8px;z-index:10001;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
         document.body.appendChild(notification);
 
-        setTimeout(() => {
+        setTimeout(function() {
             notification.style.opacity = '0';
             notification.style.transition = 'opacity 0.3s';
-            setTimeout(() => notification.remove(), 300);
+            setTimeout(function() { notification.remove(); }, 300);
         }, 2000);
     }
 

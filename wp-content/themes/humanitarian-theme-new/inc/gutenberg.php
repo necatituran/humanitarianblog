@@ -24,6 +24,15 @@ function humanitarian_allowed_block_types($allowed_blocks, $editor_context) {
             'core/list',
             'core/list-item',
             'core/quote',
+            'core/pullquote',
+            'core/code',
+            'core/preformatted',
+            'core/details',         // Açılır/kapanır içerik (FAQ için ideal)
+            'core/footnotes',       // Dipnotlar (akademik içerik için)
+
+            // Table blocks
+            'core/table',
+            'flexible-table-block/table',  // Flexible Table (merge cells destekli)
 
             // Media blocks
             'core/image',
@@ -31,15 +40,27 @@ function humanitarian_allowed_block_types($allowed_blocks, $editor_context) {
             'core/video',
             'core/audio',
             'core/embed',
+            'core/file',            // Dosya indirme (PDF, rapor vb.)
+            'core/cover',           // Kapak resmi
 
             // Layout blocks
             'core/separator',
             'core/spacer',
+            'core/columns',         // Sütun düzeni
+            'core/column',          // Sütun (columns için gerekli)
+            'core/group',           // Gruplama
+            'core/buttons',         // Buton grubu
+            'core/button',          // Tekil buton
 
             // Common embeds
             'core-embed/youtube',
             'core-embed/twitter',
             'core-embed/vimeo',
+
+            // Shortcode & HTML (TablePress vb. için)
+            'core/shortcode',       // Shortcode bloğu
+            'core/html',            // Custom HTML bloğu
+            'tablepress/table',     // TablePress bloğu
         );
     }
 
@@ -52,8 +73,7 @@ add_filter('allowed_block_types_all', 'humanitarian_allowed_block_types', 10, 2)
  * Customize heading levels (only H2, H3, H4)
  */
 function humanitarian_heading_levels() {
-    ?>
-    <script>
+    $script = "
     wp.domReady(function() {
         // Remove H1, H5, H6 from heading block
         wp.blocks.unregisterBlockStyle('core/heading', 'default');
@@ -79,8 +99,8 @@ function humanitarian_heading_levels() {
             );
         }
     });
-    </script>
-    <?php
+    ";
+    wp_add_inline_script('wp-blocks', $script);
 }
 add_action('enqueue_block_editor_assets', 'humanitarian_heading_levels');
 
@@ -282,13 +302,12 @@ add_filter('block_editor_settings_all', function($settings) {
  * Simplify image block settings
  */
 function humanitarian_simplify_image_block() {
-    ?>
-    <script>
+    $script = "
     wp.domReady(function() {
         // Remove image block styles we don't need
         wp.blocks.unregisterBlockStyle('core/image', 'rounded');
     });
-    </script>
-    <?php
+    ";
+    wp_add_inline_script('wp-blocks', $script);
 }
 add_action('enqueue_block_editor_assets', 'humanitarian_simplify_image_block');

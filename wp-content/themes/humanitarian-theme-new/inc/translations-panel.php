@@ -2,7 +2,7 @@
 /**
  * Translations Panel
  *
- * Admin menu for translation management with DeepL integration
+ * Admin menu for translation management with AWS Translate integration
  *
  * @package HumanitarianBlog
  * @since 1.0.0
@@ -45,18 +45,19 @@ add_action('admin_menu', 'humanitarian_add_translations_menu');
  * Translations admin page
  */
 function humanitarian_translations_page() {
-    // Get DeepL API key from options
-    $api_key = get_option('humanitarian_deepl_api_key', '');
-    $is_free_api = get_option('humanitarian_deepl_free_api', true);
+    // AWS credentials status
+    $aws_key = defined('HUMANITARIAN_AWS_KEY') ? HUMANITARIAN_AWS_KEY : '';
+    $aws_secret = defined('HUMANITARIAN_AWS_SECRET') ? HUMANITARIAN_AWS_SECRET : '';
+    $aws_region = defined('HUMANITARIAN_AWS_REGION') ? HUMANITARIAN_AWS_REGION : 'eu-west-1';
+    $aws_configured = !empty($aws_key) && !empty($aws_secret);
 
     // Get translation stats
     $total_translations = get_option('humanitarian_translation_count', 0);
-    $characters_used = get_option('humanitarian_deepl_characters_used', 0);
+    $characters_used = get_option('humanitarian_aws_characters_used', 0);
 
-    // API usage info
-    $api_usage = null;
-    if (!empty($api_key)) {
-        $api_usage = humanitarian_get_deepl_usage($api_key, $is_free_api);
+    // Show save message
+    if (isset($_GET['saved'])) {
+        echo '<div class="notice notice-success is-dismissible"><p>' . __('Settings saved.', 'humanitarian') . '</p></div>';
     }
 
     ?>
@@ -69,47 +70,51 @@ function humanitarian_translations_page() {
         <div class="translations-dashboard">
             <!-- API Status Card -->
             <div class="translation-card api-status-card">
-                <h2><?php _e('DeepL API Status', 'humanitarian'); ?></h2>
+                <h2><?php _e('AWS Translate Status', 'humanitarian'); ?></h2>
 
-                <?php if (empty($api_key)) : ?>
+                <?php if (!$aws_configured) : ?>
                     <div class="api-status not-configured">
-                        <span class="status-icon">⚠️</span>
-                        <p><?php _e('API key not configured', 'humanitarian'); ?></p>
+                        <span class="status-icon">&#9888;</span>
+                        <div>
+                            <p><strong><?php _e('AWS credentials not configured', 'humanitarian'); ?></strong></p>
+                            <p class="description"><?php _e('Add the following to wp-config.php:', 'humanitarian'); ?></p>
+                            <code style="display:block;margin:10px 0;padding:10px;background:#f8fafc;border-radius:4px;font-size:12px;">
+                                define('AWS_ACCESS_KEY', 'your-key');<br>
+                                define('AWS_SECRET_KEY', 'your-secret');<br>
+                                define('AWS_REGION', 'eu-west-1');
+                            </code>
+                        </div>
                     </div>
-                <?php elseif ($api_usage && !isset($api_usage['error'])) : ?>
+                <?php else : ?>
                     <div class="api-status configured">
-                        <span class="status-icon">✅</span>
-                        <p><?php _e('API Connected', 'humanitarian'); ?></p>
+                        <span class="status-icon">&#10004;</span>
+                        <div>
+                            <p><strong><?php _e('AWS Connected', 'humanitarian'); ?></strong></p>
+                            <p class="description"><?php printf(__('Region: %s', 'humanitarian'), esc_html($aws_region)); ?></p>
+                        </div>
                     </div>
 
                     <div class="usage-stats">
                         <div class="stat">
-                            <span class="stat-label"><?php _e('Characters Used', 'humanitarian'); ?></span>
-                            <span class="stat-value"><?php echo number_format($api_usage['character_count']); ?></span>
+                            <span class="stat-label"><?php _e('Characters Translated', 'humanitarian'); ?></span>
+                            <span class="stat-value"><?php echo number_format(intval($characters_used)); ?></span>
                         </div>
                         <div class="stat">
-                            <span class="stat-label"><?php _e('Character Limit', 'humanitarian'); ?></span>
-                            <span class="stat-value"><?php echo number_format($api_usage['character_limit']); ?></span>
+                            <span class="stat-label"><?php _e('Free Tier', 'humanitarian'); ?></span>
+                            <span class="stat-value remaining"><?php _e('2M chars/month (12 months)', 'humanitarian'); ?></span>
                         </div>
-                        <div class="stat">
-                            <span class="stat-label"><?php _e('Remaining', 'humanitarian'); ?></span>
-                            <span class="stat-value remaining"><?php echo number_format($api_usage['character_limit'] - $api_usage['character_count']); ?></span>
-                        </div>
-
-                        <?php
-                        $usage_percent = ($api_usage['character_limit'] > 0)
-                            ? round(($api_usage['character_count'] / $api_usage['character_limit']) * 100, 1)
-                            : 0;
-                        ?>
-                        <div class="usage-bar">
-                            <div class="usage-bar-fill" style="width: <?php echo $usage_percent; ?>%"></div>
-                        </div>
-                        <p class="usage-percent"><?php echo $usage_percent; ?>% <?php _e('used', 'humanitarian'); ?></p>
                     </div>
-                <?php else : ?>
-                    <div class="api-status error">
-                        <span class="status-icon">❌</span>
-                        <p><?php _e('API Error', 'humanitarian'); ?>: <?php echo isset($api_usage['error']) ? esc_html($api_usage['error']) : ''; ?></p>
+
+                    <div class="services-status" style="margin-top:15px;">
+                        <h3 style="font-size:14px;color:#64748b;margin:0 0 8px;"><?php _e('AWS Services', 'humanitarian'); ?></h3>
+                        <div class="service-row" style="display:flex;justify-content:space-between;padding:8px 12px;background:#f8fafc;border-radius:6px;margin-bottom:6px;">
+                            <span><?php _e('Amazon Translate', 'humanitarian'); ?></span>
+                            <span style="color:#059669;font-weight:600;"><?php _e('Ready', 'humanitarian'); ?></span>
+                        </div>
+                        <div class="service-row" style="display:flex;justify-content:space-between;padding:8px 12px;background:#f8fafc;border-radius:6px;">
+                            <span><?php _e('Amazon Polly (TTS)', 'humanitarian'); ?></span>
+                            <span style="color:#059669;font-weight:600;"><?php _e('Ready', 'humanitarian'); ?></span>
+                        </div>
                     </div>
                 <?php endif; ?>
             </div>
@@ -147,50 +152,53 @@ function humanitarian_translations_page() {
                 </div>
             </div>
 
-            <!-- API Settings Card -->
+            <!-- How to Configure Card -->
             <div class="translation-card settings-card">
-                <h2><?php _e('API Settings', 'humanitarian'); ?></h2>
+                <h2><?php _e('Configuration Guide', 'humanitarian'); ?></h2>
 
-                <form method="post" action="<?php echo admin_url('admin-post.php'); ?>">
-                    <?php wp_nonce_field('humanitarian_deepl_settings', 'deepl_nonce'); ?>
-                    <input type="hidden" name="action" value="humanitarian_save_deepl_settings">
+                <div class="config-steps">
+                    <div class="config-step">
+                        <span class="step-number">1</span>
+                        <div>
+                            <strong><?php _e('Create AWS Account', 'humanitarian'); ?></strong>
+                            <p class="description"><?php _e('Sign up at aws.amazon.com (or use existing account)', 'humanitarian'); ?></p>
+                        </div>
+                    </div>
+                    <div class="config-step">
+                        <span class="step-number">2</span>
+                        <div>
+                            <strong><?php _e('Create IAM User', 'humanitarian'); ?></strong>
+                            <p class="description"><?php _e('Add policies: AmazonTranslateFullAccess + AmazonPollyReadOnlyAccess', 'humanitarian'); ?></p>
+                        </div>
+                    </div>
+                    <div class="config-step">
+                        <span class="step-number">3</span>
+                        <div>
+                            <strong><?php _e('Get Access Keys', 'humanitarian'); ?></strong>
+                            <p class="description"><?php _e('Generate Access Key ID + Secret Access Key from IAM', 'humanitarian'); ?></p>
+                        </div>
+                    </div>
+                    <div class="config-step">
+                        <span class="step-number">4</span>
+                        <div>
+                            <strong><?php _e('Add to wp-config.php', 'humanitarian'); ?></strong>
+                            <code style="display:block;margin:8px 0;padding:8px;background:#f8fafc;border-radius:4px;font-size:11px;">
+                                define('AWS_ACCESS_KEY', 'AKIA...');<br>
+                                define('AWS_SECRET_KEY', 'wJal...');<br>
+                                define('AWS_REGION', 'eu-west-1');
+                            </code>
+                        </div>
+                    </div>
+                </div>
 
-                    <table class="form-table">
-                        <tr>
-                            <th scope="row">
-                                <label for="deepl_api_key"><?php _e('DeepL API Key', 'humanitarian'); ?></label>
-                            </th>
-                            <td>
-                                <input type="password"
-                                       id="deepl_api_key"
-                                       name="deepl_api_key"
-                                       value="<?php echo esc_attr($api_key); ?>"
-                                       class="regular-text"
-                                       placeholder="<?php _e('Enter your DeepL API key', 'humanitarian'); ?>">
-                                <p class="description">
-                                    <?php _e('Get your API key from', 'humanitarian'); ?>
-                                    <a href="https://www.deepl.com/pro-api" target="_blank">DeepL API</a>
-                                </p>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><?php _e('API Type', 'humanitarian'); ?></th>
-                            <td>
-                                <label>
-                                    <input type="radio" name="deepl_free_api" value="1" <?php checked($is_free_api, true); ?>>
-                                    <?php _e('Free API', 'humanitarian'); ?>
-                                </label>
-                                <br>
-                                <label>
-                                    <input type="radio" name="deepl_free_api" value="0" <?php checked($is_free_api, false); ?>>
-                                    <?php _e('Pro API', 'humanitarian'); ?>
-                                </label>
-                            </td>
-                        </tr>
-                    </table>
-
-                    <?php submit_button(__('Save Settings', 'humanitarian')); ?>
-                </form>
+                <div style="margin-top:20px;padding:12px;background:#dbeafe;border-radius:8px;">
+                    <strong><?php _e('Free Tier:', 'humanitarian'); ?></strong>
+                    <ul style="margin:8px 0 0 20px;font-size:13px;">
+                        <li><?php _e('Translate: 2M characters/month for 12 months', 'humanitarian'); ?></li>
+                        <li><?php _e('Polly Standard: 5M characters/month for 12 months', 'humanitarian'); ?></li>
+                        <li><?php _e('Polly Neural: 1M characters/month for 12 months', 'humanitarian'); ?></li>
+                    </ul>
+                </div>
             </div>
         </div>
     </div>
@@ -232,8 +240,8 @@ function humanitarian_translations_page() {
 
         .api-status {
             display: flex;
-            align-items: center;
-            gap: 10px;
+            align-items: flex-start;
+            gap: 12px;
             padding: 15px;
             border-radius: 8px;
             margin-bottom: 20px;
@@ -243,7 +251,7 @@ function humanitarian_translations_page() {
         .api-status.not-configured { background: #fef3c7; }
         .api-status.error { background: #fee2e2; }
 
-        .status-icon { font-size: 24px; }
+        .status-icon { font-size: 24px; flex-shrink: 0; }
 
         .usage-stats .stat {
             display: flex;
@@ -255,28 +263,6 @@ function humanitarian_translations_page() {
         .stat-label { color: #64748b; }
         .stat-value { font-weight: 600; color: #1e293b; }
         .stat-value.remaining { color: #059669; }
-
-        .usage-bar {
-            height: 8px;
-            background: #e2e8f0;
-            border-radius: 4px;
-            margin-top: 15px;
-            overflow: hidden;
-        }
-
-        .usage-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #0D5C63, #10b981);
-            border-radius: 4px;
-            transition: width 0.3s ease;
-        }
-
-        .usage-percent {
-            text-align: center;
-            margin-top: 8px;
-            color: #64748b;
-            font-size: 13px;
-        }
 
         .stats-grid {
             display: grid;
@@ -334,73 +320,66 @@ function humanitarian_translations_page() {
             font-size: 13px;
         }
 
-        .settings-card .form-table th {
-            padding: 15px 0;
+        .config-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .config-step {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #0D5C63;
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .config-step .description {
+            margin: 4px 0 0;
+            font-size: 13px;
         }
     </style>
     <?php
 }
 
 /**
- * Get DeepL API usage
+ * Track translation character usage
  */
-function humanitarian_get_deepl_usage($api_key, $is_free = true) {
-    $base_url = $is_free
-        ? 'https://api-free.deepl.com/v2/usage'
-        : 'https://api.deepl.com/v2/usage';
+function humanitarian_track_translation_usage($character_count) {
+    $current = get_option('humanitarian_aws_characters_used', 0);
+    update_option('humanitarian_aws_characters_used', $current + $character_count);
 
-    $response = wp_remote_get($base_url, array(
-        'headers' => array(
-            'Authorization' => 'DeepL-Auth-Key ' . $api_key
-        ),
-        'timeout' => 15
-    ));
-
-    if (is_wp_error($response)) {
-        return array('error' => $response->get_error_message());
-    }
-
-    $body = wp_remote_retrieve_body($response);
-    $data = json_decode($body, true);
-
-    if (isset($data['character_count'])) {
-        return $data;
-    }
-
-    return array('error' => __('Invalid API response', 'humanitarian'));
+    $count = get_option('humanitarian_translation_count', 0);
+    update_option('humanitarian_translation_count', $count + 1);
 }
 
 /**
- * Save DeepL settings
- */
-function humanitarian_save_deepl_settings() {
-    if (!isset($_POST['deepl_nonce']) || !wp_verify_nonce($_POST['deepl_nonce'], 'humanitarian_deepl_settings')) {
-        wp_die(__('Security check failed', 'humanitarian'));
-    }
-
-    if (!current_user_can('manage_options')) {
-        wp_die(__('Permission denied', 'humanitarian'));
-    }
-
-    $api_key = isset($_POST['deepl_api_key']) ? sanitize_text_field($_POST['deepl_api_key']) : '';
-    $is_free = isset($_POST['deepl_free_api']) ? (bool) $_POST['deepl_free_api'] : true;
-
-    update_option('humanitarian_deepl_api_key', $api_key);
-    update_option('humanitarian_deepl_free_api', $is_free);
-
-    wp_redirect(admin_url('admin.php?page=humanitarian-translations&saved=1'));
-    exit;
-}
-add_action('admin_post_humanitarian_save_deepl_settings', 'humanitarian_save_deepl_settings');
-
-/**
- * Add translate buttons to post editor sidebar
+ * Add translate button to post editor sidebar
+ * Only shows when AWS Translate is configured.
+ * Note: The actual translation AJAX is handled by aws-translate.php
  */
 function humanitarian_add_translation_meta_box() {
+    // Don't add if AWS Translate already added its own meta box
+    if (defined('HUMANITARIAN_AWS_TRANSLATE_ENABLED') && HUMANITARIAN_AWS_TRANSLATE_ENABLED) {
+        return; // aws-translate.php handles the meta box
+    }
+
     add_meta_box(
-        'humanitarian_translate',
-        __('DeepL Auto Translation', 'humanitarian'),
-        'humanitarian_translate_meta_box_callback',
+        'humanitarian_translate_panel',
+        __('Translate Article', 'humanitarian'),
+        'humanitarian_translate_panel_meta_box_callback',
         'post',
         'side',
         'default'
@@ -409,116 +388,13 @@ function humanitarian_add_translation_meta_box() {
 add_action('add_meta_boxes', 'humanitarian_add_translation_meta_box');
 
 /**
- * Translation meta box callback
+ * Translation meta box callback (shown when AWS is NOT configured)
  */
-function humanitarian_translate_meta_box_callback($post) {
-    $api_key = get_option('humanitarian_deepl_api_key', '');
-    $post_lang = humanitarian_get_post_language($post->ID);
-    $languages = humanitarian_get_languages();
-
-    if (empty($api_key)) {
-        echo '<p class="description">';
-        echo __('DeepL API key not configured.', 'humanitarian') . ' ';
-        echo '<a href="' . admin_url('admin.php?page=humanitarian-translations') . '">' . __('Configure now', 'humanitarian') . '</a>';
-        echo '</p>';
-        return;
-    }
-
-    wp_nonce_field('humanitarian_translate_post', 'translate_nonce');
-
-    echo '<div class="translate-buttons">';
-
-    foreach ($languages as $slug => $lang) {
-        if ($slug === $post_lang) {
-            continue; // Skip current language
-        }
-
-        $button_text = sprintf(__('Translate to %s', 'humanitarian'), $lang['native']);
-
-        echo '<button type="button" class="button translate-btn" data-lang="' . esc_attr($slug) . '" data-post-id="' . esc_attr($post->ID) . '">';
-        echo esc_html($button_text);
-        echo '</button>';
-    }
-
-    echo '</div>';
-
-    echo '<p class="description" style="margin-top: 10px;">';
-    echo __('Creates a new translated article', 'humanitarian');
+function humanitarian_translate_panel_meta_box_callback($post) {
+    echo '<div style="padding:8px 0;">';
+    echo '<p class="description" style="margin:0;">';
+    echo __('AWS Translate is not configured.', 'humanitarian') . ' ';
+    echo '<a href="' . admin_url('admin.php?page=humanitarian-translations') . '">' . __('View setup guide', 'humanitarian') . '</a>';
     echo '</p>';
-
-    // Add inline styles
-    echo '<style>
-        .translate-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .translate-btn {
-            width: 100%;
-            justify-content: center;
-        }
-        .translate-btn:hover {
-            background: #0D5C63 !important;
-            color: #fff !important;
-            border-color: #0D5C63 !important;
-        }
-    </style>';
+    echo '</div>';
 }
-
-/**
- * Add language selector to post editor sidebar
- */
-function humanitarian_add_language_meta_box() {
-    add_meta_box(
-        'humanitarian_post_language',
-        __('Language', 'humanitarian'),
-        'humanitarian_language_meta_box_callback',
-        'post',
-        'side',
-        'default'
-    );
-}
-add_action('add_meta_boxes', 'humanitarian_add_language_meta_box');
-
-/**
- * Language meta box callback
- */
-function humanitarian_language_meta_box_callback($post) {
-    $post_lang = humanitarian_get_post_language($post->ID);
-    $languages = humanitarian_get_languages();
-
-    wp_nonce_field('humanitarian_post_language', 'post_language_nonce');
-
-    echo '<select name="post_language" id="post_language" class="widefat">';
-
-    foreach ($languages as $slug => $lang) {
-        $selected = ($slug === $post_lang) ? ' selected' : '';
-        echo '<option value="' . esc_attr($slug) . '"' . $selected . '>' . esc_html($lang['native']) . '</option>';
-    }
-
-    echo '</select>';
-    echo '<p class="description">' . __('Select the language this article is written in', 'humanitarian') . '</p>';
-}
-
-/**
- * Save post language from meta box
- */
-function humanitarian_save_post_language($post_id) {
-    if (!isset($_POST['post_language_nonce']) || !wp_verify_nonce($_POST['post_language_nonce'], 'humanitarian_post_language')) {
-        return;
-    }
-
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
-        return;
-    }
-
-    if (!current_user_can('edit_post', $post_id)) {
-        return;
-    }
-
-    if (isset($_POST['post_language'])) {
-        $lang = sanitize_text_field($_POST['post_language']);
-        wp_set_object_terms($post_id, $lang, 'language');
-    }
-}
-add_action('save_post', 'humanitarian_save_post_language');

@@ -388,7 +388,23 @@ function humanitarian_post_thumbnail($size = 'humanitarian-card', $post_id = nul
  * @return void
  */
 function humanitarian_site_logo() {
-    $logo_url = get_template_directory_uri() . '/assets/images/hum_logo_3.jpeg';
+    $logo_url = get_template_directory_uri() . '/assets/images/humanitarian_logo_goldLight.png';
+
+    // Check for logo demo pages
+    if (is_page()) {
+        $page_slug = get_post_field('post_name', get_post());
+        $logo_demos = array(
+            'logo-demo-1' => '/assets/images/newlogo/humanitarian_new_logo_1.png',
+            'logo-demo-2' => '/assets/images/newlogo/humanitarian_new_logo_2.png',
+            'logo-demo-3' => '/assets/images/newlogo/humanitarian_new_logo_3.png',
+            'logo-demo-4' => '/assets/images/newlogo/humanitarian_new_logo_4.png',
+            'logo-demo-5' => '/assets/images/newlogo/humanitarian_new_logo_5.png',
+            'logo-demo-6' => '/assets/images/newlogo/humanitarian_new_logo_6.png',
+        );
+        if (isset($logo_demos[$page_slug])) {
+            $logo_url = get_template_directory_uri() . $logo_demos[$page_slug];
+        }
+    }
     ?>
     <a href="<?php echo esc_url(home_url('/')); ?>" class="site-logo" rel="home">
         <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr(get_bloginfo('name')); ?>" class="site-logo__img" />

@@ -15,6 +15,24 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Set language cookie when ?lang= parameter is present
+ * This must run very early, before any output
+ */
+function humanitarian_set_language_cookie() {
+    if (isset($_GET['lang'])) {
+        $lang = sanitize_text_field($_GET['lang']);
+        $languages = array('en', 'ar', 'fr');
+
+        if (in_array($lang, $languages)) {
+            // Set cookie for 30 days
+            setcookie('humanitarian_lang', $lang, time() + (30 * DAY_IN_SECONDS), COOKIEPATH, COOKIE_DOMAIN);
+            $_COOKIE['humanitarian_lang'] = $lang; // Also set in current request
+        }
+    }
+}
+add_action('init', 'humanitarian_set_language_cookie', 1);
+
+/**
  * Available languages
  */
 function humanitarian_get_languages() {
@@ -131,6 +149,16 @@ function humanitarian_get_current_language() {
     // Check cookie
     if (isset($_COOKIE['humanitarian_lang']) && array_key_exists($_COOKIE['humanitarian_lang'], $languages)) {
         return sanitize_text_field($_COOKIE['humanitarian_lang']);
+    }
+
+    // On single posts, detect language from post's language taxonomy
+    // This ensures RTL and proper language is set when visiting an article directly
+    global $post;
+    if ($post && is_singular('post')) {
+        $post_lang = humanitarian_get_post_language($post->ID);
+        if ($post_lang && array_key_exists($post_lang, $languages)) {
+            return $post_lang;
+        }
     }
 
     // Check browser language
@@ -335,13 +363,31 @@ function humanitarian_filter_posts_by_language($query) {
     $lang_term = get_term_by('slug', $current_lang, 'language');
 
     if ($lang_term) {
-        $tax_query = $query->get('tax_query') ?: array();
-        $tax_query[] = array(
-            'taxonomy' => 'language',
-            'field'    => 'slug',
-            'terms'    => $current_lang,
-        );
-        $query->set('tax_query', $tax_query);
+        // Check if this language has published posts - skip filter if not
+        // This prevents empty pages for languages with no articles yet
+        static $lang_has_posts = array();
+        if (!isset($lang_has_posts[$current_lang])) {
+            global $wpdb;
+            $lang_has_posts[$current_lang] = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->posts} p
+                INNER JOIN {$wpdb->term_relationships} tr ON p.ID = tr.object_id
+                INNER JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+                INNER JOIN {$wpdb->terms} t ON tt.term_id = t.term_id
+                WHERE t.slug = %s AND tt.taxonomy = 'language'
+                AND p.post_status = 'publish' AND p.post_type = 'post'",
+                $current_lang
+            )) > 0;
+        }
+
+        if ($lang_has_posts[$current_lang]) {
+            $tax_query = $query->get('tax_query') ?: array();
+            $tax_query[] = array(
+                'taxonomy' => 'language',
+                'field'    => 'slug',
+                'terms'    => $current_lang,
+            );
+            $query->set('tax_query', $tax_query);
+        }
     }
 }
 add_action('pre_get_posts', 'humanitarian_filter_posts_by_language');
@@ -356,12 +402,41 @@ function humanitarian_redirect_to_correct_language() {
         return;
     }
 
+    // Skip if user explicitly chose this language via ?lang= parameter
+    // This prevents redirect loops when using the language switcher
+    if (isset($_GET['lang'])) {
+        return;
+    }
+
+    // Skip front page - it handles all languages via ?lang= parameter
+    if (is_front_page()) {
+        return;
+    }
+
     $post_id = get_the_ID();
+
+    // Skip translated posts (those with -ar or -fr suffix or _original_post_id meta)
+    // These are explicit translations, user is viewing the correct version
+    $post_slug = get_post_field('post_name', $post_id);
+    if (preg_match('/-(ar|fr)$/', $post_slug)) {
+        return;
+    }
+
+    // Also skip if this post is a translation (has _original_post_id)
+    if (get_post_meta($post_id, '_original_post_id', true)) {
+        return;
+    }
+
     $post_lang = humanitarian_get_post_language($post_id);
     $user_lang = humanitarian_get_current_language();
 
     // If post is already in user's language, do nothing
     if ($post_lang === $user_lang) {
+        return;
+    }
+
+    // Only redirect posts, not pages (static pages use different URLs)
+    if (get_post_type($post_id) !== 'post') {
         return;
     }
 
@@ -386,8 +461,27 @@ function humanitarian_language_rtl_support() {
         return;
     }
 
-    $current_lang = humanitarian_get_current_language();
     $languages = humanitarian_get_languages();
+    $current_lang = 'en'; // default
+
+    // First check URL parameter
+    if (isset($_GET['lang']) && array_key_exists($_GET['lang'], $languages)) {
+        $current_lang = sanitize_text_field($_GET['lang']);
+    }
+    // Then check cookie
+    elseif (isset($_COOKIE['humanitarian_lang']) && array_key_exists($_COOKIE['humanitarian_lang'], $languages)) {
+        $current_lang = sanitize_text_field($_COOKIE['humanitarian_lang']);
+    }
+    // Then check post language (for single posts)
+    else {
+        global $post;
+        if ($post && is_singular('post')) {
+            $post_lang = humanitarian_get_post_language($post->ID);
+            if ($post_lang && array_key_exists($post_lang, $languages)) {
+                $current_lang = $post_lang;
+            }
+        }
+    }
 
     if (isset($languages[$current_lang]) && $languages[$current_lang]['rtl']) {
         add_filter('language_attributes', function($output) {
@@ -406,9 +500,27 @@ function humanitarian_language_switcher() {
 
     $output = '';
 
+    // Check if we're on a single post (article) page
+    $is_article = is_singular('post');
+    $current_post_id = $is_article ? get_the_ID() : 0;
+
     foreach ($languages as $slug => $lang) {
-        // Always use clean home URL with lang parameter
+        // Default: homepage with lang parameter
         $url = home_url('/?lang=' . $slug);
+
+        // On article pages, try to link to translated version
+        if ($is_article && $current_post_id) {
+            $translation_id = humanitarian_get_translation($current_post_id, $slug);
+            if ($translation_id && $translation_id !== $current_post_id) {
+                // Translation exists - link to it with lang parameter to update cookie
+                $url = add_query_arg('lang', $slug, get_permalink($translation_id));
+            } elseif ($translation_id === $current_post_id) {
+                // Current post is already in this language
+                $url = add_query_arg('lang', $slug, get_permalink($current_post_id));
+            }
+            // If no translation found, keep homepage URL as fallback
+        }
+
         $active_class = ($slug === $current_lang) ? ' active' : '';
 
         $output .= sprintf(
